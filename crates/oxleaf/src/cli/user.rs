@@ -17,6 +17,7 @@ use laravel::console::{Command, Console, clap};
 use serde_json::{Value, json};
 
 use crate::action::{Error, ErrorKind};
+use crate::auth::password::{self, MAX_LENGTH, MIN_LENGTH};
 use crate::auth::provision::{self, ProvisionUser};
 use crate::auth::{AdminLanguage, AssignmentInput, PanelLimit, Roles, Scope, UserStatus};
 use crate::site::SiteRegistry;
@@ -268,20 +269,88 @@ fn password_from_stdin() -> Result<String, Failure> {
 }
 
 /// The password typed twice on a terminal, without echo: the framework's password prompt masks the
-/// input. Two answers that differ, or a prompt that cannot run, are invalid input.
+/// input, and asks again after a password that breaks the length rule. After two answers that
+/// differ both are asked again. A prompt that cannot run is invalid input.
 async fn prompted_password(console: &mut Console) -> Result<String, Failure> {
-    let first = console
-        .password("Password")
-        .required(true)
-        .await
-        .map_err(|_| Failure::Usage(NO_PASSWORD_SOURCE.to_owned()))?;
-    let second = console
-        .password("Repeat the password")
-        .required(true)
-        .await
-        .map_err(|_| Failure::Usage(NO_PASSWORD_SOURCE.to_owned()))?;
-    if first != second {
-        return Err(Failure::Usage("The two passwords differ.".to_owned()));
+    let rule = format!("{MIN_LENGTH} to {MAX_LENGTH} characters");
+    loop {
+        let refusal = format!("Use {rule}.");
+        let first = console
+            .password(format!("Password ({rule})"))
+            .required(true)
+            .validate(move |typed: &String| {
+                password::check(typed, "password").map_err(|_| refusal.clone())
+            })
+            .await
+            .map_err(|_| Failure::Usage(NO_PASSWORD_SOURCE.to_owned()))?;
+        let second = console
+            .password("Repeat the password")
+            .required(true)
+            .await
+            .map_err(|_| Failure::Usage(NO_PASSWORD_SOURCE.to_owned()))?;
+        if first == second {
+            return Ok(first);
+        }
+        console.error("The two passwords differ. Try again.");
     }
-    Ok(first)
+}
+
+#[cfg(test)]
+mod tests {
+    use laravel::testing::MakesConsoleRequests as _;
+
+    use super::*;
+
+    /// Asks for a password as `oxleaf:user` does on a terminal, and prints it.
+    #[derive(clap::Parser, Debug)]
+    #[command(name = "ask-password")]
+    struct AskPassword {}
+
+    impl Command for AskPassword {
+        async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
+            Ok(match prompted_password(console).await {
+                Ok(password) => {
+                    console.line(password);
+                    0
+                }
+                Err(_) => 2,
+            })
+        }
+    }
+
+    fn app() -> laravel::Application {
+        laravel::Application::configure()
+            .for_testing(env!("CARGO_MANIFEST_DIR"))
+            .with_commands(|commands, _| {
+                commands.add::<AskPassword>();
+            })
+            .create()
+    }
+
+    #[laravel::test]
+    async fn two_passwords_that_differ_are_both_asked_again() {
+        app()
+            .command("ask-password")
+            .expects_password("Password (12 to 128 characters)", "correct-horse-1")
+            .expects_password("Repeat the password", "correct-horse-2")
+            .expects_password("Password (12 to 128 characters)", "correct-horse-3")
+            .expects_password("Repeat the password", "correct-horse-3")
+            .await
+            .assert_successful()
+            .assert_error_output_contains("The two passwords differ.")
+            .assert_output_contains("correct-horse-3");
+    }
+
+    /// On a terminal the prompt shows the message and asks again. A scripted answer that the
+    /// prompt refuses fails the test with that message instead.
+    #[laravel::test]
+    #[should_panic(expected = "Use 12 to 128 characters.")]
+    async fn the_prompt_refuses_a_password_that_breaks_the_length_rule() {
+        app()
+            .command("ask-password")
+            .expects_password("Password (12 to 128 characters)", "short123")
+            .expects_password("Repeat the password", "short123")
+            .await
+            .assert_successful();
+    }
 }
