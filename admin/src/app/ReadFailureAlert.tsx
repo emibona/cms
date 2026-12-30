@@ -12,9 +12,11 @@ import type { ReadFailure } from "./actions";
 export function ReadFailureAlert({
   failure,
   onRetry,
+  retrying,
 }: {
   failure: ReadFailure;
   onRetry: () => void;
+  retrying?: boolean;
 }) {
   return (
     <Banner
@@ -22,7 +24,7 @@ export function ReadFailureAlert({
       title={failure.text}
       actions={
         failure.retry ? (
-          <Button variant="link" onClick={onRetry}>
+          <Button variant="link" aria-busy={retrying || undefined} onClick={onRetry}>
             {t("common.tryAgain")}
             <Icon icon={RotateCw} name="rotate-cw" />
           </Button>
