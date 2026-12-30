@@ -4,6 +4,10 @@ What changes for people who use Oxleaf, newest first. The crates and the npm pac
 version. The notes of the alpha versions are on
 [GitHub](https://github.com/oxleaf/cms/releases).
 
+## Unreleased
+
+- A page is taken offline at its scheduled time, also when another page has taken the new address that was waiting for it. Before, the page stayed scheduled and every site answered 503.
+
 ## 0.1.0-beta.4
 
 This beta gives the admin a new look and makes it work on a phone and a tablet.

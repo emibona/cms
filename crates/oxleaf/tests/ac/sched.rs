@@ -5,11 +5,11 @@
 //! The tests whose names start with `ac_` are the checks of their ACs. The others test what the ACs
 //! stand on: the event and the audit details of a schedule, of a cancel and of a scheduled publish,
 //! a schedule taken again, every rule of the times at once, a scheduled publish that a slug clash
-//! cancels and a scheduled unpublish with nothing to remove; they carry no AC ID. AC-SCHED-28 to
-//! AC-SCHED-37 check the catch-up (editorial-access.md 6.6): a request, a generated command or a
-//! tool call after a due time has the schedule executed first. Every test runs on both databases;
-//! the checks of the `starter` binary run it through `TestApp::bin` on the test's database, which
-//! the gate `build` builds.
+//! cancels, a scheduled unpublish that one does not stop and a scheduled unpublish with nothing to
+//! remove; they carry no AC ID. AC-SCHED-28 to AC-SCHED-37 check the catch-up (editorial-access.md
+//! 6.6): a request, a generated command or a tool call after a due time has the schedule executed
+//! first. Every test runs on both databases; the checks of the `starter` binary run it through
+//! `TestApp::bin` on the test's database, which the gate `build` builds.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -918,6 +918,46 @@ async fn a_scheduled_publish_whose_slug_a_sibling_took_is_cancelled() {
             .iter()
             .all(|event| event["leaf"] != id("leaf.services"))
     );
+}
+
+#[laravel::test]
+async fn a_scheduled_unpublish_whose_pending_slug_a_sibling_took_still_runs() {
+    let app = TestApp::fixture(Fixture::Ux).await;
+    // The new slug of services waits in its working draft; contact has no live version, so the same
+    // slug takes effect for it at once.
+    for name in ["leaf.services", "leaf.contact"] {
+        let rename = UpdateLeaf {
+            leaf: leaf(name),
+            site: handle("demo-en"),
+            base_version: version(&app, name, "demo-en").await,
+            fields: None,
+            slug: Some("reach-us".to_owned()),
+            autosave_run: None,
+        };
+        app.as_user("paula")
+            .dispatch(rename)
+            .await
+            .expect("paula saves the slug");
+    }
+    schedule_now(
+        &app,
+        "paula",
+        "leaf.services",
+        "demo-en",
+        None,
+        Some("2026-12-05T00:00:00Z"),
+    )
+    .await
+    .expect("paula schedules the unpublish of services");
+
+    app.clock().set(at("2026-12-05T00:00:01Z"));
+
+    assert_eq!(visit(&app, "/about").await.status, 200);
+    assert_eq!(visit(&app, "/services").await.status, 404);
+    let services = get(&app, "leaf.services", "demo-en").await;
+    assert_eq!(services["status"], "draft", "{services:#}");
+    assert_eq!(services["path"], "/services");
+    assert_eq!(services["slug"], "reach-us");
 }
 
 #[laravel::test]

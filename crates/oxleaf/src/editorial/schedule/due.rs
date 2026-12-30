@@ -216,7 +216,9 @@ impl Action for PublishScheduled {
 ///
 /// It claims the unpublish time. Without a live version there is nothing to remove: the schedule
 /// is cleaned up with no revision, audit entry or event (outcome `skipped`). Otherwise it does what
-/// `UnpublishLeaf` does. The output is `None` when another runner had claimed the time.
+/// `UnpublishLeaf` does, except that a pending slug that is refused, for example because a sibling
+/// took it meanwhile, does not stop it: the localization keeps its current slug. The output is
+/// `None` when another runner had claimed the time.
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
 pub(crate) struct UnpublishScheduled {
     schedule: Schedule,
@@ -288,10 +290,18 @@ impl Action for UnpublishScheduled {
 
         cx.tx().unpublish(leaf, &site, stamp.clone()).await?;
         // A pending slug takes effect once the live version is gone; the leaf itself answers no
-        // path any more, so only its descendants' paths count.
+        // path any more, so only its descendants' paths count. A slug that is refused, for example
+        // because a sibling took it meanwhile, stays in the working draft: the live version has to
+        // go at its time.
         let changes = match summary.slug.as_deref() {
             Some(current) if current != draft.document.slug => {
-                tree::apply_slug_at(cx.tx(), leaf, &site, &draft.document.slug, now).await?
+                match tree::apply_slug_at(cx.tx(), leaf, &site, &draft.document.slug, now).await {
+                    Ok(applied) => applied,
+                    Err(error) => {
+                        validation_problems(error)?;
+                        Vec::new()
+                    }
+                }
             }
             _ => Vec::new(),
         };
