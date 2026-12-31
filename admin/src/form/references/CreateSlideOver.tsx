@@ -63,10 +63,7 @@ export function CreateSlideOver({
   // whose window handler leaves its own form alone under a modal, does not see them.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!ownKey(event)) return;
-    if (
-      ((event.metaKey || event.ctrlKey) && event.key === "Enter") ||
-      isShortcut(event.nativeEvent, "s")
-    ) {
+    if (isShortcut(event.nativeEvent, "enter") || isShortcut(event.nativeEvent, "s")) {
       event.preventDefault();
       event.stopPropagation();
       submitRef.current?.();
