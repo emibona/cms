@@ -70,6 +70,29 @@ test("elsewhere only Ctrl is Mod, and AltGr, Shift or a missing or extra Alt is 
   );
 });
 
+test("non-Latin keyboard layouts fall back to event.code without breaking Latin layouts or AltGr", () => {
+  vi.stubGlobal("navigator", { platform: "Win32" });
+
+  // Russian layout: physical S reports "ы" (or "Ы" with Caps Lock), physical K reports "л".
+  expect(isShortcut(key({ key: "ы", code: "KeyS", ctrlKey: true }), "s")).toBe(true);
+  expect(isShortcut(key({ key: "Ы", code: "KeyS", ctrlKey: true }), "s")).toBe(true);
+  expect(isShortcut(key({ key: "л", code: "KeyK", ctrlKey: true }), "k")).toBe(true);
+  expect(isShortcut(key({ key: "ы", code: "KeyS", ctrlKey: true }), "k")).toBe(false);
+
+  // Dvorak layout: physical KeyS types "o" and physical Semicolon types "s".
+  expect(isShortcut(key({ key: "o", code: "KeyS", ctrlKey: true }), "s")).toBe(false);
+  expect(isShortcut(key({ key: "o", code: "KeyS", ctrlKey: true }), "o")).toBe(true);
+  expect(isShortcut(key({ key: "s", code: "Semicolon", ctrlKey: true }), "s")).toBe(true);
+
+  // AltGr still never triggers a shortcut, even with a non-ASCII character.
+  expect(isShortcut(key({ key: "ы", code: "KeyS", ctrlKey: true, altGraph: true }), "s")).toBe(
+    false,
+  );
+  expect(
+    isShortcut(key({ key: "ы", code: "KeyS", ctrlKey: true, altKey: true, altGraph: true }), "s"),
+  ).toBe(false);
+});
+
 const NAMES = { ctrl: "Ctrl", alt: "Alt", enter: "Enter" };
 
 test("a shortcut is written in the platform's form", () => {
