@@ -234,14 +234,32 @@ export default function View({ props }: ViewProps) {
     navigate(next);
   };
 
-  // The selection is of the rows it was made on: a new page, another filter or a reload clears it.
+  // Keep selected identifiers across reloads for files still in the list; clear them when the
+  // page, folder or filter in the URL changes.
+  const selectionScope = JSON.stringify([
+    query["folder"] ?? "",
+    query["page"] ?? "",
+    query["q"] ?? "",
+    query["type"] ?? "",
+    query["missing_alt"] ?? "",
+  ]);
   const [selection, setSelection] = useState<{
+    scope: string;
     rows: ReadAssetListOutput.Root;
     ids: ReadonlySet<string>;
-  }>({ rows, ids: NO_SELECTION });
-  const selected = selection.rows === rows ? selection.ids : NO_SELECTION;
+  }>({ scope: selectionScope, rows, ids: NO_SELECTION });
+  let selected = selection.ids;
+  if (selection.scope !== selectionScope) {
+    selected = NO_SELECTION;
+    setSelection({ scope: selectionScope, rows, ids: NO_SELECTION });
+  } else if (selection.rows !== rows) {
+    const present = new Set(rows.items.map((row) => row.id));
+    const kept = new Set([...selection.ids].filter((id) => present.has(id)));
+    selected = kept.size === 0 ? NO_SELECTION : kept;
+    setSelection({ scope: selectionScope, rows, ids: selected });
+  }
   const setSelected = (ids: ReadonlySet<string>) => {
-    setSelection({ rows, ids });
+    setSelection({ scope: selectionScope, rows, ids });
   };
   const toggleSelected = (id: string, checked: boolean) => {
     const next = new Set(selected);
