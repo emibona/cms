@@ -92,9 +92,11 @@ test("a failed usage read of the bulk Delete is unknown, never unused: Move to t
   await user.keyboard("{Enter}");
   expect(document.activeElement).toBe(retry);
   expect(retry.getAttribute("aria-busy")).toBe("true");
+  expect(retry.classList.contains("aria-busy:opacity-50")).toBe(true);
   expect(dialog.textContent).toContain(OFFICE.filename);
   expect(confirm).toHaveProperty("disabled", true);
   await user.keyboard("{Enter}");
+  await user.dblClick(retry);
   expect(usageReads(data)).toBe(4);
 
   fail(offline);

@@ -24,7 +24,12 @@ export function ReadFailureAlert({
       title={failure.text}
       actions={
         failure.retry ? (
-          <Button variant="link" aria-busy={retrying || undefined} onClick={onRetry}>
+          <Button
+            variant="link"
+            aria-busy={retrying || undefined}
+            className="aria-busy:opacity-50"
+            onClick={onRetry}
+          >
             {t("common.tryAgain")}
             <Icon icon={RotateCw} name="rotate-cw" />
           </Button>
