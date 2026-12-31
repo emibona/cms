@@ -302,6 +302,7 @@ export function BulkTrashAssetsDialog({
   const restore = useRestoreAssets();
   // The dialog is mounted when it opens: the selection of that moment.
   const [assets] = useState(selected);
+  const [retrying, setRetrying] = useState(false);
   // The usages of each asset, or why they could not be read.
   const [usedIn, setUsedIn] = useState<ReadonlyMap<string, number | ReadFailure> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -350,9 +351,13 @@ export function BulkTrashAssetsDialog({
 
   /** "Try again": reads the usages that failed. */
   const retry = async () => {
-    const known = usedIn ?? new Map<string, number | ReadFailure>();
-    setUsedIn(null);
-    setUsedIn(await readUsages(known));
+    if (retrying || usedIn === null) return;
+    setRetrying(true);
+    try {
+      setUsedIn(await readUsages(usedIn));
+    } finally {
+      setRetrying(false);
+    }
   };
 
   // The first transient failure: the alert with "Try again" that the action waits for.
@@ -421,6 +426,7 @@ export function BulkTrashAssetsDialog({
           {transient === undefined ? null : (
             <ReadFailureAlert
               failure={transient}
+              retrying={retrying}
               onRetry={() => {
                 void retry();
               }}
