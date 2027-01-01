@@ -23,6 +23,7 @@ let language: Language = "en";
 let messages: Messages | null = null;
 const loaded = new Map<Language, Messages>();
 const formats = new Map<string, IntlMessageFormat>();
+const plainFormats = new Map<string, IntlMessageFormat>();
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -35,6 +36,7 @@ export function setMessages(lang: Language, bundle: Messages): void {
   messages = bundle;
   loaded.set(lang, bundle);
   formats.clear();
+  plainFormats.clear();
   notify();
 }
 
@@ -202,13 +204,37 @@ export function setExtensionMessages(
 }
 
 /**
+ * Formats an ICU text as plain text (`ignoreTag: true` so HTML-like tags such as `<b>` stay plain
+ * text instead of being parsed as rich text tags). Falls back to `source` if formatting fails.
+ */
+export function formatPlainText(
+  source: string,
+  args?: Readonly<Record<string, string | number>>,
+): string {
+  const cacheKey = `${language}\u0000${source}`;
+  let format = plainFormats.get(cacheKey);
+  try {
+    if (format === undefined) {
+      format = new IntlMessageFormat(source, language === "nl" ? "nl-NL" : "en-GB", undefined, {
+        ignoreTag: true,
+      });
+      plainFormats.set(cacheKey, format);
+    }
+    return String(format.format(args));
+  } catch {
+    return source;
+  }
+}
+
+/**
  * The text of a message key the server sends: a core key, else an extension's registered message;
  * an unknown key reads as `validation.invalid`.
  */
 export function tMessage(key: string, args?: Readonly<Record<string, string | number>>): string {
   if (hasKey(key)) return t(key, args);
   const text = extensionMessages[key]?.text;
-  return typeof text === "string" ? text : t("validation.invalid");
+  if (typeof text !== "string") return t("validation.invalid");
+  return args === undefined ? text : formatPlainText(text, args);
 }
 
 /** A schema label in the admin language: the language's value when present and not empty, else English. */
