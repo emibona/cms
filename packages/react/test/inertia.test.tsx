@@ -77,7 +77,7 @@ async function start(
   t: Kit,
   props: LeafProps | NotFoundProps,
   pages: ComponentType | Record<string, ComponentType>,
-  options: { frame?: boolean; component?: string } = {},
+  options: { frame?: boolean; component?: string; Outside?: ComponentType } = {},
 ): Promise<void> {
   if (options.frame) Object.defineProperty(window, "parent", { value: parent, configurable: true });
   document.body.innerHTML = '<div id="app"></div>';
@@ -92,6 +92,7 @@ async function start(
       root.render(
         <t.OxleafInertia initialPage={appProps.initialPage} blocks={t.blocks}>
           <App {...appProps} />
+          {options.Outside && <options.Outside />}
         </t.OxleafInertia>,
       );
     },
@@ -514,4 +515,69 @@ test("a visit from the not-found page renders the next page with its own props",
 
   await vi.waitFor(() => expect(h1()).toBe("About us"));
   expect(error).not.toHaveBeenCalled();
+});
+
+test("a page without Oxleaf props never gets those of the page before it", async () => {
+  const t = await load();
+  const { useLayoutLeaf, useLeaf, useSite, useStrings } = t;
+  const errorOf = (hook: () => unknown) => {
+    try {
+      hook();
+    } catch (error) {
+      return (error as Error).message;
+    }
+    return null;
+  };
+  const renders: unknown[] = [];
+  function Account() {
+    const text = useStrings();
+    renders.push({
+      leaf: errorOf(useLeaf),
+      site: errorOf(useSite),
+      menu: useLayoutLeaf("menu"),
+      string: errorOf(() => text("nav.home")),
+    });
+    return <h1>Account</h1>;
+  }
+  await start(t, pageProps, { Page: t.Page, Account });
+
+  response = { ...pageObject(pageProps, "/account", "Account"), props: { errors: {} } };
+  t.router.visit("/account");
+  await vi.waitFor(() => expect(h1()).toBe("Account"));
+  await settle();
+
+  expect(renders).toEqual([
+    {
+      leaf: "@oxleaf/react: this page has no leaf",
+      site: "@oxleaf/react: this page has no Oxleaf props",
+      menu: null,
+      string: "Unknown site string: nav.home",
+    },
+  ]);
+});
+
+test("a visit renders a page's consumer once and updates one outside Inertia's app", async () => {
+  const t = await load();
+  const { useLeaf } = t;
+  const renders: string[] = [];
+  function Title() {
+    const { title } = useLeaf().leaf;
+    renders.push(title);
+    return <h1>{title}</h1>;
+  }
+  function Outside() {
+    return `Outside: ${useLeaf().leaf.title}`;
+  }
+  await start(t, pageProps, Title, { Outside });
+  renders.length = 0;
+
+  const next = { ...pageProps, leaf: { ...pageProps.leaf, title: "Our team" } };
+  response = pageObject(next, "/about/team");
+  t.router.visit("/about/team");
+  await vi.waitFor(() =>
+    expect(document.querySelector("#app")?.textContent).toBe("Our teamOutside: Our team"),
+  );
+  await settle();
+
+  expect(renders).toEqual(["Our team"]);
 });
