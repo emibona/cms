@@ -351,7 +351,8 @@ impl Action for UnpublishScheduled {
 
 /// The job `schedule.run_due`: every scheduled time at or before now, ordered by that time, a
 /// publish before an unpublish of the same time, then by the schedule's `id`; one system operation
-/// per time, each in a transaction of its own. An operation that fails is reported with outcome
+/// per time, each in a transaction of its own, as the actor who set the schedule or else as the
+/// system. An operation that fails is reported with outcome
 /// `failed` and stays pending for the next run; the others still run.
 pub(crate) struct ScheduleRunDue {
     dispatcher: Arc<Dispatcher>,
@@ -372,7 +373,7 @@ impl ScheduledJob for ScheduleRunDue {
     async fn run(&self, now: Timestamp) -> Vec<ExecutedJob> {
         // Read outside the operations' transactions, so that each claim is the first statement of
         // its transaction.
-        let schedules = match store::due(&self.dispatcher.reader().exec(), now).await {
+        let schedules = match store::due(&mut self.dispatcher.reader().exec(), now).await {
             Ok(schedules) => schedules,
             Err(error) => {
                 laravel::report(laravel::Error::msg(format!(
@@ -388,23 +389,19 @@ impl ScheduledJob for ScheduleRunDue {
                 Time::Unpublish => UnpublishScheduled::META.name,
             };
             let (leaf, site) = (schedule.leaf, schedule.site.clone());
-            let result = match principal_of(&schedule.by) {
-                None => Err(internal(&format!(
-                    "the schedule {} names an actor the scheduler cannot act as",
-                    schedule.id
-                ))),
-                Some(principal) => match time {
-                    Time::Publish => {
-                        self.dispatcher
-                            .dispatch_system(&principal, PublishScheduled { schedule })
-                            .await
-                    }
-                    Time::Unpublish => {
-                        self.dispatcher
-                            .dispatch_system(&principal, UnpublishScheduled { schedule })
-                            .await
-                    }
-                },
+            let principal =
+                principal_of(&schedule.by).unwrap_or(Principal::scheduler(Actor::System));
+            let result = match time {
+                Time::Publish => {
+                    self.dispatcher
+                        .dispatch_system(&principal, PublishScheduled { schedule })
+                        .await
+                }
+                Time::Unpublish => {
+                    self.dispatcher
+                        .dispatch_system(&principal, UnpublishScheduled { schedule })
+                        .await
+                }
             };
             let outcome = match result {
                 // Another runner claimed it: nothing ran here.
