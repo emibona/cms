@@ -1,6 +1,6 @@
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import { createVersionWatcher } from "../data/version";
-import { createDataStub } from "../../tests/stubs/data";
+import { createDataStub, type Answer } from "../../tests/stubs/data";
 import { createLeafForm } from "./model";
 import { formatFieldPath } from "./paths";
 import { createRefStore } from "./refs";
@@ -150,5 +150,54 @@ test("AC-AFORM-16 a reference whose summary is null is one publish problem", () 
       (p) => p.key === "validation.missingItem",
     ),
   ).toBe(false);
+  form.destroy();
+});
+
+/** An article that refers to `related`, and the leaves each of its lookups asked for. */
+function lookups(related: string[], answer: Answer) {
+  const data = createDataStub({ ref_summaries: answer });
+  const form = createLeafForm({
+    schema: uxSchema,
+    contentType: "article",
+    values: { slug: "", fields: { related } },
+    baseVersion: 1,
+    site: "demo-en",
+    leaf: id("leaf.helloOxleaf"),
+    data,
+  });
+  const asked = () => data.calls.map((call) => (call.input as { leaves: string[] }).leaves);
+  return { form, asked };
+}
+
+test("a reference is asked for once while its lookup is pending, and one added meanwhile after it", async () => {
+  const answers: ((answer: unknown) => void)[] = [];
+  const { form, asked } = lookups(["a"], () => new Promise((resolve) => answers.push(resolve)));
+  for (let change = 0; change < 5; change += 1) void form.resolveRefs();
+  form.setValue("fields.related", ["a", "b"]);
+  void form.resolveRefs();
+  expect(asked()).toEqual([["a"]]);
+
+  answers[0]?.({ leaves: { a: null }, assets: {} });
+  await vi.waitFor(() => {
+    expect(asked()).toEqual([["a"], ["b"]]);
+  });
+  form.destroy();
+});
+
+test("a failed lookup is not repeated until the form loads again", async () => {
+  const { form, asked } = lookups(["a"], () => Promise.reject(new Error("offline")));
+  for (let change = 0; change < 5; change += 1) await form.resolveRefs();
+  expect(asked()).toEqual([["a"]]);
+
+  form.loadDocument(form.values, 2);
+  expect(asked()).toEqual([["a"], ["a"]]);
+  form.destroy();
+});
+
+test("a lookup asks for at most the 200 references the server accepts at once", async () => {
+  const related = Array.from({ length: 201 }, (_, index) => `leaf-${String(index)}`);
+  const { form, asked } = lookups(related, () => Promise.resolve({ leaves: {}, assets: {} }));
+  await form.resolveRefs();
+  expect(asked().map((leaves) => leaves.length)).toEqual([200, 1]);
   form.destroy();
 });
