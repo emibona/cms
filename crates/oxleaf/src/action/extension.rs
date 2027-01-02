@@ -209,6 +209,7 @@ const RESERVED: &[&str] = &[
     "api",
     "test",
     "login",
+    "texts",
     "sites",
     "assets",
     "trash",
