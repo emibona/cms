@@ -2,7 +2,7 @@
 //! middleware [`HostResolver`] that takes the place of the framework's trusted-hosts check, the
 //! route middleware [`AdminOrigin`], and [`current`] and [`host_match`].
 
-use std::net::Ipv6Addr;
+use std::net::{Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::task::Poll;
 
@@ -160,9 +160,11 @@ const CONTEXT_KEY: &str = "oxleaf.site.host_match";
 /// before every middleware that starts a session or sets a cookie, and removes `TrustHosts`; an app
 /// adds nothing.
 ///
-/// It resolves every request with the [`SiteRegistry`] alone. An unknown host gets a plain 404 that
-/// names the host, and the request goes no further. On a known host it attaches the [`HostMatch`]
-/// to the request, where [`current`] and [`host_match`] read it, and passes the request on.
+/// It resolves every request with the [`SiteRegistry`] alone. An unknown host gets a plain 400, and
+/// the request goes no further. Outside production, a page opened on a loopback address or on
+/// `0.0.0.0` goes to `localhost` when that is a known host. On a known host it attaches the
+/// [`HostMatch`] to the request, where [`current`] and [`host_match`] read it, and passes the
+/// request on.
 ///
 /// The framework answers its health route (`/up`, registered with `Routing::health`) before any
 /// middleware, so a load balancer's probe by address never reaches `HostResolver`, which has no
@@ -182,7 +184,10 @@ impl Middleware for HostResolver {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
         let key = request_host(&request).as_deref().and_then(host_key);
         match self.registry.resolve_key(key.as_deref(), request.path()) {
-            HostResolution::UnknownHost => Ok(unknown_host(&self.registry, key.as_deref())),
+            HostResolution::UnknownHost => {
+                Ok(localhost_redirect(&self.registry, key.as_deref(), &request)
+                    .unwrap_or_else(|| unknown_host(&self.registry, key.as_deref())))
+            }
             HostResolution::Known(host_match) => {
                 // A dedicated admin host needs a landing page. Keep the cookie path, mail
                 // links and every existing admin URL under the canonical /admin prefix.
@@ -230,6 +235,48 @@ pub(super) fn request_host(request: &Request) -> Option<String> {
         .flatten()
         .any(|source| source == reported)
         .then(|| reported.to_owned())
+}
+
+/// Outside production, a page opened on a loopback address, or on the `0.0.0.0` or `[::]` of a
+/// server that listens everywhere, goes to `localhost` on the same port when that is a known host:
+/// `cargo run` prints the address the server listens on, while `.env.example` gives the sites
+/// `localhost`. Serving the page on the address itself would give a session and links that belong
+/// to another origin.
+fn localhost_redirect(
+    registry: &SiteRegistry,
+    key: Option<&str>,
+    request: &Request,
+) -> Option<Response> {
+    if matches!(laravel::config().app.env, Environment::Production)
+        || !matches!(*request.method(), Method::GET | Method::HEAD)
+    {
+        return None;
+    }
+    let localhost = localhost_key(key?).filter(|key| registry.is_known_host_key(key))?;
+    let scheme = if request.is_secure() { "https" } else { "http" };
+    let target = request
+        .uri()
+        .path_and_query()
+        .map_or("/", |target| target.as_str());
+    Some(
+        Response::new("")
+            .with_status(302)
+            .with_header(header::LOCATION, format!("{scheme}://{localhost}{target}"))
+            .with_header(header::CACHE_CONTROL, "no-store"),
+    )
+}
+
+/// The host key of `localhost` on the port of a loopback or unspecified address; `None` for any
+/// other host.
+fn localhost_key(key: &str) -> Option<String> {
+    let (address, port) = match key.parse::<SocketAddr>() {
+        Ok(address) => (address.ip(), format!(":{}", address.port())),
+        Err(_) => {
+            let address = key.trim_matches(['[', ']']).parse().ok()?;
+            (address, String::new())
+        }
+    };
+    (address.is_loopback() || address.is_unspecified()).then(|| format!("localhost{port}"))
 }
 
 /// The answer for an unknown host. It passes no session or cookie middleware, so it carries no

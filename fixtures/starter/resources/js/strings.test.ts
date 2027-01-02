@@ -9,6 +9,7 @@ const DEMO_KEYS = [
   "not_found.title",
   "not_found.home",
   "language.switch",
+  "menu.main",
 ] as const;
 
 describe("strings", () => {
