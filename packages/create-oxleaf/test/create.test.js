@@ -153,6 +153,7 @@ test.each([
   [{ frontend: "minijinja" }, ["site"]],
   [{ languages: "fr" }, ["site"]],
   [{ db: "mysql" }, ["site"]],
+  [{ email: "me@" }, ["site"]],
   [{ demo: true, invite: true }, ["site"]],
   [{ "password-stdin": true, invite: true }, ["site"]],
   [{}, ["../existing"]],
@@ -176,6 +177,19 @@ test("the interactive path asks for the account and demo content", async () => {
     demo: true,
   });
   expect(answers).toHaveLength(0);
+});
+
+test("an administrator email that oxleaf:user would refuse is asked again", async () => {
+  const answers = ["me", "me@", "a b@example.test", "me@example.test"];
+  const warn = vi.fn();
+  const values = await settings({}, ["my-site"], {
+    question: async (label, fallback) =>
+      label === "Administrator email" ? answers.shift() : fallback,
+    select: async (label, choices, fallback) => fallback,
+    warn,
+  });
+  expect(values.email).toBe("me@example.test");
+  expect(warn).toHaveBeenCalledTimes(3);
 });
 
 test("the installer accepts only a matching, version-pinned archive", () => {
