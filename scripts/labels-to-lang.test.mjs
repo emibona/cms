@@ -26,6 +26,8 @@ pub struct Page {
     pub body: RichText,
     #[label(nl = "Auteur")]
     pub author: String,
+    #[label(en = "Body", de = "Text")]
+    pub summary: String,
 }
 
 #[derive(BlockSet)]
@@ -50,6 +52,7 @@ pub fn configure(ox: &mut Oxleaf) {
     ox.role(
         Role::new("manager")
             .label("en", "Manager")
+            // The name the client uses.
             .label("nl", "Beheerder")
             .description("en", "Publishes.")
             .allow([View, Edit]),
@@ -64,7 +67,14 @@ fn variants() -> Resource {
         .filter(vec![("", ("All", "Alle").into())])
 }
 
-const PAIR: (&str, &str) = ("a", "b");
+const REASONS: [(&str, (&str, &str)); 1] = [("chargeback", ("Chargeback", "Terugboeking"))];
+
+fn reason(seen: &mut Counts, kind: Kind) -> Text {
+    seen.insert(("draft", "concept"), 1);
+    match kind {
+        Kind::Late => ("Late", "Te laat").into(),
+    }
+}
 `,
 };
 
@@ -84,6 +94,8 @@ pub struct Page {
     pub body: RichText,
     #[label(nl = "Auteur")]
     pub author: String,
+    #[label("Body")]
+    pub summary: String,
 }
 
 #[derive(BlockSet)]
@@ -110,6 +122,8 @@ pub fn configure(ox: &mut Oxleaf) {
     ox.role(
         Role::new("manager")
             .label("Manager")
+            // The name the client uses.
+            
             .description("Publishes.")
             .allow([View, Edit]),
     );
@@ -123,7 +137,14 @@ fn variants() -> Resource {
         .filter(vec![("", "All".into())])
 }
 
-const PAIR: (&str, &str) = ("a", "b");
+const REASONS: [(&str, (&str, &str)); 1] = [("chargeback", ("Chargeback", "Terugboeking"))];
+
+fn reason(seen: &mut Counts, kind: Kind) -> Text {
+    seen.insert(("draft", "concept"), 1);
+    match kind {
+        Kind::Late => "Late".into(),
+    }
+}
 `,
 };
 
@@ -131,6 +152,7 @@ const DUTCH = {
   All: "Alle",
   Body: "Tekst",
   Content: "Inhoud",
+  Late: "Te laat",
   Layout: "Indeling",
   Manager: "Beheerder",
   News: "Nieuws",
@@ -155,10 +177,14 @@ test("a site is converted once, and what is not certain is printed and left alon
     assert.equal(first.status, 1, first.stderr);
     assert.deepEqual(first.stdout.trim().split("\n"), [
       "src/content/page.rs:14: a label without an `en` text",
-      'src/content/page.rs:27: "Body" has two translations in nl: kept "Tekst", left out "Inhoud"',
+      'src/content/page.rs:29: "Body" has two translations in nl: kept "Tekst", left out "Inhoud"',
+      'src/shop.rs:9: ("Chargeback", "Terugboeking") may be a text in two languages',
+      'src/shop.rs:12: ("draft", "concept") may be a text in two languages',
+      'src/oxleaf.rs:1: Oxleaf has no admin texts in de: register them with `admin_texts`, then add "de" to `admin_languages`',
     ]);
     for (const [path, source] of Object.entries(AFTER)) assert.equal(read(path), source, path);
     assert.equal(read("lang/nl.json"), `${JSON.stringify(DUTCH, null, 2)}\n`);
+    assert.equal(read("lang/de.json"), '{\n  "Body": "Text"\n}\n');
 
     run();
     for (const [path, source] of Object.entries(AFTER)) assert.equal(read(path), source, path);

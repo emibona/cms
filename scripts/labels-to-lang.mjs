@@ -89,6 +89,24 @@ function unescape(inside) {
   );
 }
 
+/** The types of `oxleaf::admin::resource` whose functions take a text. */
+const TEXT_TYPES = new Set(
+  "Resource Table Column Filter Form FormField Control Confirm ShowOnce Success LeafSlot Text".split(
+    " ",
+  ),
+);
+
+/** The methods of those types that take a text. */
+const TEXT_METHODS = new Set(
+  (
+    "singular search intro empty filtered_empty caption null_text tone with_badge dialog submit tab " +
+    "help label error disabled_when text confirm_label copy copied done"
+  ).split(" "),
+);
+
+/** The languages besides English that Oxleaf has the admin's own texts for. */
+const SHIPPED = ["nl"];
+
 const CLOSING = { "(": ")", "[": "]", "{": "}" };
 
 /** The index of the token that closes the bracket at `open`. */
@@ -247,14 +265,35 @@ export function convertSource(source) {
         if (index === 0) {
           replace(tokens[call.at + 2].end, tokens[call.end].start, literal);
         } else {
-          replace(tokens[call.at - 1].end, tokens[call.end].end, "");
+          // A comment before the call stays, with the line break that ends it.
+          const before = tokens[call.at - 1].end;
+          const comment = source.slice(before, tokens[call.at].start).trim() !== "";
+          replace(comment ? tokens[call.at].start : before, tokens[call.end].end, "");
         }
       }
     }
   };
 
+  /** Whether the bracket at `open` holds the arguments of a call that takes a text. */
+  const takesText = (open) => {
+    const [name, colon] = [tokens[open - 1], tokens[open - 2]];
+    if (!isPunct(tokens[open], "(") || name?.type !== "ident") return false;
+    if (isPunct(colon, ".")) return TEXT_METHODS.has(name.value);
+    return isPunct(colon, ":") && TEXT_TYPES.has(tokens[open - 4]?.value);
+  };
+
+  /** Whether the bracket at `open` starts a tuple, and not the arguments of a call. */
+  const startsTuple = (open) => {
+    const before = tokens[open - 1];
+    if (isPunct(before, ">")) return isPunct(tokens[open - 2], "=");
+    return (
+      isIdent(before, "return") || (before?.type === "punct" && "(,[={};&|".includes(before.value))
+    );
+  };
+
   // An `("English", "Dutch")` pair is the text of an admin screen only where the file uses
-  // `oxleaf::admin::resource`, and there only as an argument of a call or before `.into()`.
+  // `oxleaf::admin::resource`, and there with certainty only as an argument of a call that takes a
+  // text or before `.into()`. Any other pair is printed.
   const describesScreens = /\badmin::resource\b/.test(source);
   const open = [];
   for (let at = 0; at < tokens.length; at += 1) {
@@ -279,14 +318,17 @@ export function convertSource(source) {
       const pair = items(tokens, at);
       const isPair =
         pair.length === 2 && pair.every((item) => item.length === 1 && item[0].type === "string");
-      const isTuple = tokens[at - 1]?.type === "punct" && "(,[=".includes(tokens[at - 1].value);
-      const isArgument = open.at(-1)?.call;
       const converted =
         isPunct(tokens[end + 1], ".") &&
         isIdent(tokens[end + 2], "into") &&
         isPunct(tokens[end + 3], "(");
-      if (isPair && isTuple && (isArgument || converted)) {
+      if (isPair && startsTuple(at)) {
         const [[english], [dutch]] = pair;
+        if (!open.at(-1) && !converted) {
+          problem(token, `("${english.value}", "${dutch.value}") may be a text in two languages`);
+          at = end;
+          continue;
+        }
         const literal = sourceText(token, [
           ["en", english],
           ["nl", dutch],
@@ -297,7 +339,7 @@ export function convertSource(source) {
       }
     }
     if (token.type === "punct" && token.value in CLOSING) {
-      open.push({ call: token.value === "(" && tokens[at - 1]?.type === "ident" });
+      open.push(takesText(at));
     } else if (token.type === "punct" && ")]}".includes(token.value)) {
       open.pop();
     }
@@ -323,10 +365,12 @@ function rustFiles(directory) {
     .sort();
 }
 
-/** Adds `admin_languages` to the registration when it has none. */
+/** Adds `admin_languages` to the registration when it has none, with the languages that can boot. */
 function offer(source, languages) {
   if (/\.admin_languages\s*\(/.test(source)) return source;
-  const list = ["en", ...languages].map((language) => JSON.stringify(language)).join(", ");
+  const list = ["en", ...languages.filter((language) => SHIPPED.includes(language))]
+    .map((language) => JSON.stringify(language))
+    .join(", ");
   return source.replace(
     /(fn\s+configure\s*\(\s*(\w+)\s*:\s*&mut\s+(?:\w+::)*Oxleaf\s*,?\s*\)\s*\{\n)/,
     (_, head, name) => `${head}    ${name}.admin_languages([${list}]);\n\n`,
@@ -376,8 +420,14 @@ export function convertSite(site) {
   if (lang.size > 0 && existsSync(registration)) {
     const before = readFileSync(registration, "utf8");
     const after = offer(before, [...lang.keys()].sort());
-    if (after !== before) writeFileSync(registration, after);
-    else if (!/\.admin_languages\s*\(/.test(before)) {
+    if (after !== before) {
+      writeFileSync(registration, after);
+      for (const language of [...lang.keys()].filter((found) => !SHIPPED.includes(found)).sort()) {
+        printed.push(
+          `src/oxleaf.rs:1: Oxleaf has no admin texts in ${language}: register them with \`admin_texts\`, then add "${language}" to \`admin_languages\``,
+        );
+      }
+    } else if (!/\.admin_languages\s*\(/.test(before)) {
       printed.push("src/oxleaf.rs:1: no `configure` to add `admin_languages` to");
     }
   }
