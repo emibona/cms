@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { useLayoutLeaf } from "@oxleaf/vue";
+import { useLayoutLeaf, useStrings } from "@oxleaf/vue";
 import { OxleafLink } from "@oxleaf/vue/inertia";
 import { computed } from "vue";
 
+const t = useStrings();
 const menu = useLayoutLeaf<"menu">("main_menu");
 
 // An item whose link no longer resolves (its page was unpublished or removed) is left out.
@@ -10,7 +11,7 @@ const items = computed(() => (menu.value?.fields.items ?? []).filter((item) => i
 </script>
 
 <template>
-  <nav aria-label="Main menu">
+  <nav :aria-label="t('menu.main')">
     <ul class="flex flex-wrap gap-4">
       <li v-for="item in items" :key="item._uid">
         <OxleafLink :link="item.link" class="hover:text-rust">{{ item.label }}</OxleafLink>
