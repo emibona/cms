@@ -6,6 +6,29 @@ version. The notes of the alpha versions are on
 
 ## Unreleased
 
+### Upgrading from 0.1.0-beta.4
+
+- A label in Rust is now one text, and its translations are in `lang/<language>.json`. Run [`node labels-to-lang.mjs <site directory>`](https://github.com/oxleaf/cms/blob/main/scripts/labels-to-lang.mjs) once: it converts your code, writes the translations and prints what you must convert by hand. Then remove leftover imports of `Label`.
+- Read what the script prints before you build: a pair such as `("Chargeback", "Terugboeking")` in an array, or passed to a function of your own, is yours to convert. Add its translation to `lang/nl.json` as well.
+- List the languages of your admin in `src/oxleaf.rs` with `ox.admin_languages(["en", "nl"])`; the script adds it. Without it the admin is in English only.
+- Bring `lang/` along when you deploy, next to `public/` and `resources/views/`. In the starter's `Dockerfile` that is `COPY lang ./lang`.
+- Run `oxleaf:schema:snapshot`. The old snapshot file still reads, and the change of form is no schema change.
+- In an extension, `label()` returns `&'static str`, a text of an admin screen is one string instead of a pair, and the service provider registers the translations with `app.translations(laravel::embed!("lang"))`.
+- `AdminLanguage` is a language tag instead of an enum: compare `language.as_str()` with `"nl"` instead of matching on `AdminLanguage::Nl`. It is not `Copy`, and `AdminLanguage::new("nl")` makes one. `InviteUser.admin_language` is an `Option`.
+- Smaller changes in Rust: `Text::source()` replaces `Text::en()` and `Text::nl()`; `RegisteredRole::label()` and `description()` take no language; `language()` of the invitation and password reset mails returns a reference; `SchemaDescribe` has a field `language`; `RoleError::UnknownLanguage` is gone.
+- An invitation, and `oxleaf:user` without `--language`, use the first language of the admin instead of English.
+- The extension namespace `texts` is reserved.
+- `schema_describe` and `extension_list` give each label as a string. Pass `language` to `schema_describe` for translated labels.
+
+### Admin languages
+
+- Offer the admin in any language. Oxleaf ships English and Dutch; add another one, or change single texts, with `ox.admin_texts("pl", include_str!("pl.json"))`. Texts you leave out are shown in English.
+- `oxleaf:lang:check` lists the labels and admin texts that a language lacks.
+- A missing translation no longer stops the boot: the label shows its source text.
+- The names of the default roles and of the SEO fields are translated to Dutch.
+
+### Fixed
+
 - When deleting several assets, "Try again" keeps keyboard focus and files known to be in use stay visible during the check.
 
 ## 0.1.0-beta.4

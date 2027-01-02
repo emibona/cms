@@ -1,4 +1,5 @@
-// The one module that calls `fetch`: a JSON POST to the admin's own origin.
+// The one module that calls `fetch`: a JSON POST to the admin's own origin, and the GET of a JSON file
+// the server names.
 
 /** What a POST answered, before it is read as data or error. */
 export interface TransportResponse {
@@ -34,3 +35,10 @@ export const fetchTransport: Transport = async (path, body, signal) => {
     text: await response.text(),
   };
 };
+
+/** Gets the JSON file at `url` on the admin origin; rejects when it does not answer with one. */
+export async function fetchJson(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${String(response.status)}`);
+  return response.json();
+}

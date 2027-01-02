@@ -12,7 +12,7 @@ use super::resource::{
     Widget,
 };
 use crate::action::Permission;
-use crate::auth::{Capability, LeafAction};
+use crate::auth::{AdminLanguage, Capability, LeafAction};
 use crate::schema::{FieldType, LinkType};
 
 fn key(key: &'static str) -> Text {
@@ -34,9 +34,9 @@ const fn fixed(
 }
 
 /// The six core descriptions, in the order `resource_describe` lists them.
-pub(crate) fn core(mail: &Mail) -> Vec<Resource> {
+pub(crate) fn core(mail: &Mail, language: &AdminLanguage) -> Vec<Resource> {
     vec![
-        users(mail),
+        users(mail, language),
         roles(),
         tokens(),
         audit(),
@@ -103,7 +103,7 @@ fn token_table(read_input: Option<Ref>, revoke_needs: Option<Permission>) -> Tab
         .empty(key("tokens.empty"))
 }
 
-fn users(mail: &Mail) -> Resource {
+fn users(mail: &Mail, language: &AdminLanguage) -> Resource {
     let invitation = if matches!(mail.mailers.get(&mail.default), Some(MailerConfig::Log)) {
         "users.invitationLogged"
     } else {
@@ -117,7 +117,7 @@ fn users(mail: &Mail) -> Resource {
         .field(
             FormField::of(FieldType::Select, "admin_language", key("account.language"))
                 .options(Options::Enum("language"))
-                .default(json!("en")),
+                .default(json!(language)),
         )
         .field(assignments_field().required())
         .titled(key("users.invite"))
@@ -645,7 +645,7 @@ mod tests {
         let mut mail = Mail::default();
         mail.add_mailer("local", MailerConfig::Log);
         let cx = Cx {
-            language: Some("en"),
+            language: None,
             action: &|_| None,
             enums: &|_| Vec::new(),
         };
@@ -655,7 +655,7 @@ mod tests {
             ("resend", "users.invited"),
         ] {
             mail.default = mailer.to_owned();
-            let description = users(&mail).json(None, &cx);
+            let description = users(&mail, &AdminLanguage::default()).json(None, &cx);
             assert_eq!(description["create"]["success"]["toast"]["key"], expected);
             assert_eq!(
                 description["detail"]["header_controls"][0]["success"]["toast"]["key"],

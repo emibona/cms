@@ -61,7 +61,7 @@ export default function View({ props }: ViewProps) {
  */
 function UsageLinks({ usages: { items, total } }: { usages: Usages }) {
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const siteName = (handle: string) =>
     (schema === null ? null : siteOf(schema, handle))?.site.name ?? handle;
   return (
@@ -69,9 +69,7 @@ function UsageLinks({ usages: { items, total } }: { usages: Usages }) {
       total={total}
       entries={items.map((item) => {
         const labels = [
-          ...new Set(
-            item.schema_paths.map((path) => usageLabel(schema, item.content_type, path, language)),
-          ),
+          ...new Set(item.schema_paths.map((path) => usageLabel(schema, item.content_type, path))),
         ];
         const title = item.title === "" ? t("common.untitled") : item.title;
         return {

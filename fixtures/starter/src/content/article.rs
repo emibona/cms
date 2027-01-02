@@ -6,31 +6,31 @@ use super::Category;
 /// A news article, listed under the News page and on its category's page.
 #[derive(ContentType)]
 #[content_type(icon = "file-text")]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
-#[label(en = "Article", nl = "Artikel")]
-#[label_plural(en = "Articles", nl = "Artikelen")]
+#[tabs(content = "Content", seo = "SEO")]
+#[label("Article")]
+#[label_plural("Articles")]
 pub struct Article {
     #[field(required, max = 120)]
-    #[label(en = "Title", nl = "Titel")]
+    #[label("Title")]
     pub title: String,
     #[field(multiline, max = 300)]
-    #[label(en = "Summary", nl = "Samenvatting")]
+    #[label("Summary")]
     pub summary: String,
     #[field(required)]
     #[indexed]
     #[shared]
-    #[label(en = "Published at", nl = "Publicatiedatum")]
+    #[label("Published at")]
     pub published_at: Option<Timestamp>,
     #[field(required)]
     #[indexed]
     #[shared]
-    #[label(en = "Category", nl = "Categorie")]
+    #[label("Category")]
     pub category: Option<Rel<Category>>,
     #[field(accept(image))]
     #[shared]
-    #[label(en = "Hero image", nl = "Hoofdafbeelding")]
+    #[label("Hero image")]
     pub hero_image: Option<AssetId>,
-    #[label(en = "Body", nl = "Tekst")]
+    #[label("Body")]
     pub body: RichText,
     #[field(tab = "seo")]
     pub seo: Seo,

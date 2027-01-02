@@ -213,7 +213,7 @@ async fn ac_panel_01_the_ux_fixture_declares_its_sections_and_panels() {
 
     let demo = sections("demo");
     assert_eq!(demo.len(), 2);
-    assert_eq!(demo[0]["heading"], json!({ "en": "Content" }));
+    assert_eq!(demo[0]["heading"], "Content");
     assert_eq!(panel_handles(&demo[0]), ["pages", "news"]);
     assert_eq!(
         options(&demo[0]["panels"][0]),
@@ -226,7 +226,7 @@ async fn ac_panel_01_the_ux_fixture_declares_its_sections_and_panels() {
                 "sort": "-published_at", "columns": ["title", "status", "published_at", "category"],
                 "exclude": [], "leaf": null })
     );
-    assert_eq!(demo[1]["heading"], json!({ "en": "Data" }));
+    assert_eq!(demo[1]["heading"], "Data");
     assert_eq!(
         panel_handles(&demo[1]),
         ["categories", "main-menu", "settings"]
@@ -249,12 +249,12 @@ async fn ac_panel_01_the_ux_fixture_declares_its_sections_and_panels() {
 
     let brand_b = sections("brand-b");
     assert_eq!(brand_b.len(), 1);
-    assert_eq!(brand_b[0]["heading"], json!({ "en": "Content" }));
+    assert_eq!(brand_b[0]["heading"], "Content");
     assert_eq!(panel_handles(&brand_b[0]), ["pages", "news", "settings"]);
 }
 
 #[laravel::test]
-async fn ac_panel_02_a_panel_handle_comes_from_its_english_name() {
+async fn ac_panel_02_a_panel_handle_comes_from_its_source_text() {
     let ux = Ux::new().await;
     let panels = ux.description.panels("demo");
 
@@ -265,15 +265,12 @@ async fn ac_panel_02_a_panel_handle_comes_from_its_english_name() {
         })
         .expect("the panel declared as Panel::single(\"Main menu\")");
     assert_eq!(main_menu.handle, "main-menu");
-    assert_eq!(main_menu.label.to_value()["en"], "Main menu");
+    assert_eq!(main_menu.label, "Main menu");
     let news = panels
         .iter()
         .find(|panel| panel.handle == "news")
         .expect("the panel news");
-    assert_eq!(
-        news.label.to_value(),
-        json!({ "en": "News", "nl": "Nieuws" })
-    );
+    assert_eq!(news.label, "News");
 }
 
 #[laravel::test]
@@ -545,11 +542,11 @@ async fn ac_panel_03_a_list_panel_gets_its_handle_and_the_defaults() {
         json!([{
             "site_group": "main",
             "sections": [{
-                "heading": { "en": "Content" },
+                "heading": "Content",
                 "panels": [{
                     "handle": "people",
                     "kind": "list",
-                    "label": { "en": "People" },
+                    "label": "People",
                     "from": "/_data",
                     "content_type": "person",
                     "sort": "title",
@@ -788,7 +785,7 @@ async fn the_sections_keep_the_order_of_the_panels_calls() {
         (
             "Content",
             vec![
-                Panel::tree(Label::new("Kitchens").with("nl", "Keukens")).from("/"),
+                Panel::tree("Kitchens").from("/"),
                 Panel::single("Home").leaf("/"),
             ],
         ),
@@ -799,7 +796,7 @@ async fn the_sections_keep_the_order_of_the_panels_calls() {
     let sections = description.panel_sections("main");
     let headings: Vec<&str> = sections
         .iter()
-        .map(|section| section.heading.en())
+        .map(|section| section.heading.as_str())
         .collect();
     assert_eq!(headings, ["Content", "Data"]);
     let panels: Vec<&str> = description
@@ -808,15 +805,12 @@ async fn the_sections_keep_the_order_of_the_panels_calls() {
         .map(|panel| panel.handle.as_str())
         .collect();
     assert_eq!(panels, ["kitchens", "home", "crew"]);
-    assert_eq!(
-        description.panels("main")[0].label.to_value(),
-        json!({ "en": "Kitchens", "nl": "Keukens" })
-    );
+    assert_eq!(description.panels("main")[0].label, "Kitchens");
     // A tree and a single panel have no sort and no columns.
     assert_eq!(
         description.to_value()["panels"][0]["sections"][0]["panels"][1],
         json!({
-            "handle": "home", "kind": "single", "label": { "en": "Home" }, "from": null,
+            "handle": "home", "kind": "single", "label": "Home", "from": null,
             "content_type": null, "sort": null, "columns": [], "exclude": [], "leaf": "/"
         })
     );
@@ -915,9 +909,7 @@ async fn options_must_belong_to_the_kind_and_required_ones_be_given() {
 async fn a_panel_without_a_valid_handle_is_named_by_its_english_name() {
     let errors = schema_errors(kitchen_with([
         Panel::single("123").leaf("/a"),
-        Panel::single(Label::new("Main menu").with("nl", "Hoofdmenu"))
-            .handle("Main_Menu")
-            .leaf("/b"),
+        Panel::single("Main menu").handle("Main_Menu").leaf("/b"),
         Panel::single("!!!").leaf("/c"),
     ]))
     .await;

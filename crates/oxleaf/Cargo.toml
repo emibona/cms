@@ -14,6 +14,7 @@ readme = "README.md"
 include = [
     "src/**",
     "database/**",
+    "lang/**",
     "admin-dist/**",
     "tests/fixtures/ux/assets/**",
     "build.rs",
@@ -62,7 +63,9 @@ getrandom = { workspace = true }
 fast_image_resize = "6.2.0"
 # The signature of the ad-hoc transform URLs: HMAC-SHA256 keyed with `APP_KEY`.
 hmac = { workspace = true }
+flate2 = { workspace = true }
 icu_locale_core = { workspace = true }
+icu_locale_fallback = { workspace = true }
 icu_plurals = { workspace = true }
 fixed_decimal = { workspace = true }
 # Decoding and encoding images: the checks of an upload (a full decode and the EXIF orientation) and

@@ -18,6 +18,7 @@
   "account.saved": "Voorkeuren opgeslagen",
   "account.theme": "Thema",
   "account.title": "Accountinstellingen",
+  "account.languageUnknown": "Kies een van de talen in de lijst.",
   "actor.system": "Systeem",
   "actor.token": "{token} ({owner})",
   "asset.addAlt": "Alt-tekst toevoegen",
@@ -412,8 +413,6 @@
   "guard.stay": "Blijven",
   "guard.text": "Je wijzigingen aan {title} gaan verloren.",
   "guard.title": "Verlaten zonder op te slaan?",
-  "language.en": "English",
-  "language.nl": "Nederlands",
   "leaf.activity": "Activiteit",
   "leaf.cancelSchedule": "Planning annuleren",
   "leaf.cantDelete": "{title} kan niet worden verwijderd",
@@ -1032,5 +1031,11 @@
   "widget.scopes.denied": "Je rollen bevatten geen {action} op {site}.",
   "widget.scopes.site": "{group} – {site}",
   "link.add": "Link toevoegen",
-  "link.edit": "Link bewerken"
+  "link.edit": "Link bewerken",
+  "mail.invitation.subject": "Je bent uitgenodigd voor {app}",
+  "mail.invitation.body": "Hoi {name}, je bent uitgenodigd om content te beheren in {app}. Stel je wachtwoord binnen 7 dagen in: {link}",
+  "mail.reset.subject": "Stel je wachtwoord voor {app} opnieuw in",
+  "mail.reset.body": "Hoi {name}, gebruik deze link binnen 60 minuten om een nieuw wachtwoord te kiezen: {link}. Heb je hier niet om gevraagd, dan kun je deze mail negeren.",
+  "format.kb": "{n} KB",
+  "format.mb": "{n} MB"
 }

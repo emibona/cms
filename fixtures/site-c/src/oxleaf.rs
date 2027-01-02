@@ -15,6 +15,8 @@ use crate::model::{
 };
 
 pub fn configure(ox: &mut Oxleaf) {
+    ox.admin_languages(["en", "nl"]);
+
     content_types(ox);
     ox.site_group("north", |group| {
         group.name("North");

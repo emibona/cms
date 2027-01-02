@@ -10,7 +10,7 @@ use super::kitchen::{KBlock, Level, Meta, Mode, Row, Tag};
 
 #[derive(ContentType)]
 #[content_type(children(Kitchen, Shelf))]
-#[tabs(main(en = "Main"), extra(en = "Extra"))]
+#[tabs(main = "Main", extra = "Extra")]
 pub struct Kitchen {
     #[field(required, max = 20)]
     #[indexed]

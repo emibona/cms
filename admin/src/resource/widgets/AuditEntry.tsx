@@ -8,7 +8,7 @@ import { readFailure } from "../../app/actions";
 import { ReadFailureAlert } from "../../app/ReadFailureAlert";
 import { useData } from "../../data/context";
 import { useSchema, type SchemaDescription } from "../../data/schema";
-import { currentLanguage, pickLabel, t, tEnum } from "../../i18n";
+import { t, tEnum } from "../../i18n";
 import { formatDateTime } from "../../i18n/format";
 import { Avatar } from "../../ui/Avatar";
 import { Badge } from "../../ui/Badge";
@@ -44,7 +44,7 @@ export function detailText(value: unknown): string {
 function fieldLabel(schema: SchemaDescription | null, handle: string): string {
   for (const type of schema?.schema.content_types ?? []) {
     const field = type.fields.find((candidate) => candidate.handle === handle);
-    if (field !== undefined) return pickLabel(field.label, currentLanguage());
+    if (field !== undefined) return field.label;
   }
   return humanize(handle);
 }

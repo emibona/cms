@@ -15,9 +15,11 @@
 use std::fmt;
 
 use laravel::mail::{Mailable, Message};
+use serde_json::json;
 
 use super::{AdminLanguage, store::UserRecord};
 use crate::action::{Error, ErrorData, ErrorKind};
+use crate::language::Languages;
 use crate::site::app_name;
 use crate::storage::Tx;
 
@@ -37,37 +39,11 @@ impl Kind {
         }
     }
 
-    /// The subject in a language; `app` is the name of the website ([`app_name`]).
-    fn subject(self, language: AdminLanguage, app: &str) -> String {
-        match (self, language) {
-            (Kind::Invitation, AdminLanguage::En) => format!("You're invited to {app}"),
-            (Kind::Invitation, AdminLanguage::Nl) => format!("Je bent uitgenodigd voor {app}"),
-            (Kind::PasswordReset, AdminLanguage::En) => format!("Reset your {app} password"),
-            (Kind::PasswordReset, AdminLanguage::Nl) => {
-                format!("Stel je wachtwoord voor {app} opnieuw in")
-            }
-        }
-    }
-
-    /// The body in a language: the English text, and a Dutch text that says the same.
-    fn text(self, language: AdminLanguage, app: &str, name: &str, link: &str) -> String {
-        match (self, language) {
-            (Kind::Invitation, AdminLanguage::En) => format!(
-                "Hi {name}, you've been invited to manage content in {app}. Set your password \
-                 within 7 days: {link}"
-            ),
-            (Kind::Invitation, AdminLanguage::Nl) => format!(
-                "Hoi {name}, je bent uitgenodigd om content te beheren in {app}. Stel je \
-                 wachtwoord binnen 7 dagen in: {link}"
-            ),
-            (Kind::PasswordReset, AdminLanguage::En) => format!(
-                "Hi {name}, use this link within 60 minutes to choose a new password: {link}. If \
-                 you didn't ask for this, you can ignore this mail."
-            ),
-            (Kind::PasswordReset, AdminLanguage::Nl) => format!(
-                "Hoi {name}, gebruik deze link binnen 60 minuten om een nieuw wachtwoord te \
-                 kiezen: {link}. Heb je hier niet om gevraagd, dan kun je deze mail negeren."
-            ),
+    /// The keys of the subject and the body among the admin's texts.
+    const fn keys(self) -> (&'static str, &'static str) {
+        match self {
+            Kind::Invitation => ("mail.invitation.subject", "mail.invitation.body"),
+            Kind::PasswordReset => ("mail.reset.subject", "mail.reset.body"),
         }
     }
 
@@ -89,7 +65,7 @@ pub(crate) fn invitation_link(admin_origin: &str, token: &str) -> String {
 
 /// Who a mail goes to: the user's email as entered, the name it greets, and the language it is
 /// written in.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) struct Recipient<'a> {
     pub(crate) email: &'a str,
     pub(crate) name: &'a str,
@@ -101,35 +77,60 @@ impl<'a> From<&'a UserRecord> for Recipient<'a> {
         Recipient {
             email: &user.email,
             name: &user.name,
-            language: user.admin_language,
+            language: user.admin_language.clone(),
         }
     }
 }
 
-/// What both mails hold: the website they are about, the name they greet, their language and their
-/// one link.
+/// What both mails hold: the name they greet, their language, their one link, and the subject and
+/// body composed from them.
 #[derive(Clone)]
 struct Letter {
-    app: String,
     name: String,
     language: AdminLanguage,
     link: String,
+    subject: String,
+    text: String,
 }
 
 impl Letter {
-    fn new(kind: Kind, app: String, admin_origin: &str, to: Recipient<'_>, token: &str) -> Letter {
-        Letter {
-            app,
+    /// The letter in the recipient's language, or the one that stands for it when the site no longer
+    /// offers it. `app` is the name of the website ([`app_name`]).
+    fn new(
+        kind: Kind,
+        languages: &Languages,
+        app: &str,
+        admin_origin: &str,
+        to: &Recipient<'_>,
+        token: &str,
+    ) -> Result<Letter, Error> {
+        let language = languages.of(&to.language);
+        let link = kind.link(admin_origin, token);
+        let args = json!({ "app": app, "name": to.name, "link": link });
+        let args = args.as_object().cloned().unwrap_or_default();
+        let (subject, body) = kind.keys();
+        let compose = |key: &str| {
+            language.text(key, &args).map_err(|reason| {
+                Error::new(
+                    ErrorKind::Unavailable,
+                    format!("The mail could not be written: {reason}"),
+                    ErrorData::None,
+                )
+            })
+        };
+        Ok(Letter {
             name: to.name.to_owned(),
-            language: to.language,
-            link: kind.link(admin_origin, token),
-        }
+            language: language.tag().clone(),
+            subject: compose(subject)?,
+            text: compose(body)?,
+            link,
+        })
     }
 
-    fn message(&self, kind: Kind) -> Message {
+    fn message(&self) -> Message {
         Message::new()
-            .subject(kind.subject(self.language, &self.app))
-            .text(kind.text(self.language, &self.app, &self.name, &self.link))
+            .subject(self.subject.as_str())
+            .text(self.text.as_str())
     }
 
     /// The `Debug` form: the link's token is left out.
@@ -157,14 +158,14 @@ impl InvitationMail {
 
     /// The language the mail is written in.
     #[must_use]
-    pub fn language(&self) -> AdminLanguage {
-        self.0.language
+    pub fn language(&self) -> &AdminLanguage {
+        &self.0.language
     }
 }
 
 impl Mailable for InvitationMail {
     fn build(&self) -> laravel::Result<Message> {
-        Ok(self.0.message(Kind::Invitation))
+        Ok(self.0.message())
     }
 }
 
@@ -188,14 +189,14 @@ impl PasswordResetMail {
 
     /// The language the mail is written in.
     #[must_use]
-    pub fn language(&self) -> AdminLanguage {
-        self.0.language
+    pub fn language(&self) -> &AdminLanguage {
+        &self.0.language
     }
 }
 
 impl Mailable for PasswordResetMail {
     fn build(&self) -> laravel::Result<Message> {
-        Ok(self.0.message(Kind::PasswordReset))
+        Ok(self.0.message())
     }
 }
 
@@ -210,7 +211,7 @@ impl fmt::Debug for PasswordResetMail {
 ///
 /// # Errors
 ///
-/// `Unavailable` when the hand-off fails; the caller rolls `tx` back, so nothing of it is stored.
+/// `Unavailable` when the hand-off fails, or when the admin bundle with the texts is not built; the caller rolls `tx` back, so nothing of it is stored.
 ///
 /// # Panics
 ///
@@ -220,14 +221,15 @@ pub(crate) async fn send_invitation(
     to: Recipient<'_>,
     token: &str,
 ) -> Result<(), Error> {
-    let admin_origin = tx.shared().sites.admin_origin().to_owned();
+    let shared = tx.shared();
     let mail = InvitationMail(Letter::new(
         Kind::Invitation,
-        app_name(),
-        &admin_origin,
-        to,
+        &shared.languages,
+        &app_name(),
+        shared.sites.admin_origin(),
+        &to,
         token,
-    ));
+    )?);
     send(to.email, mail, token).await
 }
 
@@ -245,14 +247,15 @@ pub(crate) async fn send_password_reset(
     to: Recipient<'_>,
     token: &str,
 ) -> Result<(), Error> {
-    let admin_origin = tx.shared().sites.admin_origin().to_owned();
+    let shared = tx.shared();
     let mail = PasswordResetMail(Letter::new(
         Kind::PasswordReset,
-        app_name(),
-        &admin_origin,
-        to,
+        &shared.languages,
+        &app_name(),
+        shared.sites.admin_origin(),
+        &to,
         token,
-    ));
+    )?);
     send(to.email, mail, token).await
 }
 
@@ -275,41 +278,40 @@ async fn send(to: &str, mail: impl Mailable, token: &str) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::language::Registration;
 
     const TOKEN: &str = "fixtureResetTokenFixtureResetTokenFixtureRe";
 
-    fn to(language: AdminLanguage) -> Recipient<'static> {
-        Recipient {
+    /// The letter for a recipient of a site that offers English and Dutch.
+    fn letter(kind: Kind, origin: &str, language: &str) -> Letter {
+        let languages = Languages::build(&Registration {
+            offered: Some(vec!["en", "nl"]),
+            texts: Vec::new(),
+        })
+        .expect("the languages");
+        let to = Recipient {
             email: "eddie@oxleaf.test",
             name: "Eddie Editor",
-            language,
-        }
+            language: AdminLanguage::new(language),
+        };
+        Letter::new(kind, &languages, "Northbound", origin, &to, TOKEN).expect("the letter")
     }
 
     /// The subject and the text of a letter.
-    fn composed(kind: Kind, letter: &Letter) -> (String, String) {
-        (
-            kind.subject(letter.language, &letter.app),
-            kind.text(letter.language, &letter.app, &letter.name, &letter.link),
-        )
+    fn composed(letter: &Letter) -> (String, String) {
+        (letter.subject.clone(), letter.text.clone())
     }
 
     #[test]
     fn the_reset_mail_holds_the_text_of_11_8_and_one_link_with_the_token_as_its_fragment() {
-        let letter = Letter::new(
-            Kind::PasswordReset,
-            "Northbound".to_owned(),
-            "http://localhost:8000",
-            to(AdminLanguage::En),
-            TOKEN,
-        );
+        let letter = letter(Kind::PasswordReset, "http://localhost:8000", "en");
 
         assert_eq!(
             letter.link,
             format!("http://localhost:8000/admin/reset-password/#{TOKEN}")
         );
         assert_eq!(
-            composed(Kind::PasswordReset, &letter),
+            composed(&letter),
             (
                 "Reset your Northbound password".to_owned(),
                 format!(
@@ -324,16 +326,10 @@ mod tests {
     #[test]
     fn the_invitation_mail_holds_the_text_of_11_8_and_one_link_with_the_token_as_its_fragment() {
         // A trailing `/` of the origin does not double the slash.
-        let letter = Letter::new(
-            Kind::Invitation,
-            "Northbound".to_owned(),
-            "https://admin.oxleaf.test/",
-            to(AdminLanguage::En),
-            TOKEN,
-        );
+        let letter = letter(Kind::Invitation, "https://admin.oxleaf.test/", "en");
 
         assert_eq!(
-            composed(Kind::Invitation, &letter),
+            composed(&letter),
             (
                 "You're invited to Northbound".to_owned(),
                 format!(
@@ -350,23 +346,11 @@ mod tests {
 
     #[test]
     fn a_dutch_recipient_gets_the_dutch_subject_and_text_with_the_same_link() {
-        let reset = Letter::new(
-            Kind::PasswordReset,
-            "Northbound".to_owned(),
-            "http://localhost:8000",
-            to(AdminLanguage::Nl),
-            TOKEN,
-        );
-        let invitation = Letter::new(
-            Kind::Invitation,
-            "Northbound".to_owned(),
-            "http://localhost:8000",
-            to(AdminLanguage::Nl),
-            TOKEN,
-        );
+        let reset = letter(Kind::PasswordReset, "http://localhost:8000", "nl");
+        let invitation = letter(Kind::Invitation, "http://localhost:8000", "nl");
 
         assert_eq!(
-            composed(Kind::PasswordReset, &reset),
+            composed(&reset),
             (
                 "Stel je wachtwoord voor Northbound opnieuw in".to_owned(),
                 format!(
@@ -377,7 +361,7 @@ mod tests {
             )
         );
         assert_eq!(
-            composed(Kind::Invitation, &invitation),
+            composed(&invitation),
             (
                 "Je bent uitgenodigd voor Northbound".to_owned(),
                 format!(
@@ -388,28 +372,16 @@ mod tests {
             )
         );
         // Each text holds the link once.
-        for (kind, letter) in [(Kind::PasswordReset, reset), (Kind::Invitation, invitation)] {
-            let (_, text) = composed(kind, &letter);
+        for letter in [reset, invitation] {
+            let (_, text) = composed(&letter);
             assert_eq!(text.matches("http://").count(), 1, "{text}");
         }
     }
 
     #[test]
     fn the_debug_forms_of_the_mails_name_no_token() {
-        let invitation = InvitationMail(Letter::new(
-            Kind::Invitation,
-            "Northbound".to_owned(),
-            "http://localhost:8000",
-            to(AdminLanguage::En),
-            TOKEN,
-        ));
-        let reset = PasswordResetMail(Letter::new(
-            Kind::PasswordReset,
-            "Northbound".to_owned(),
-            "http://localhost:8000",
-            to(AdminLanguage::En),
-            TOKEN,
-        ));
+        let invitation = InvitationMail(letter(Kind::Invitation, "http://localhost:8000", "en"));
+        let reset = PasswordResetMail(letter(Kind::PasswordReset, "http://localhost:8000", "en"));
 
         let debug = format!("{invitation:?} {reset:?}");
 
@@ -449,7 +421,7 @@ mod kit_tests {
                     Recipient {
                         email: "nieuw@oxleaf.test",
                         name: "Nieuw Persoon",
-                        language: AdminLanguage::Nl,
+                        language: AdminLanguage::new("nl"),
                     },
                     token,
                 )
@@ -489,7 +461,7 @@ mod kit_tests {
                     Recipient {
                         email: "new@oxleaf.test",
                         name: "New Person",
-                        language: AdminLanguage::En,
+                        language: AdminLanguage::default(),
                     },
                     token,
                 )

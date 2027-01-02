@@ -7,7 +7,7 @@ import { useId } from "react";
 import type { PanelDescription, SchemaDescription } from "../../data/schema";
 import { useSchema } from "../../data/schema";
 import { useSession, type SessionData } from "../../data/session";
-import { currentLanguage, pickLabel, t } from "../../i18n";
+import { t } from "../../i18n";
 import { Button } from "../../ui/Button";
 import { FIELD } from "../../ui/field";
 import { Checkbox } from "../../ui/Checkbox";
@@ -97,7 +97,7 @@ function panelsOfGroup(schema: SchemaDescription | null, group: string): PanelDe
 
 function panelName(schema: SchemaDescription | null, group: string, handle: string): string {
   const panel = panelsOfGroup(schema, group).find((candidate) => candidate.handle === handle);
-  return panel === undefined ? handle : pickLabel(panel.label, currentLanguage());
+  return panel === undefined ? handle : panel.label;
 }
 
 function scopeText(schema: SchemaDescription | null, scope: Assignment["scope"]): string {
@@ -409,7 +409,7 @@ export function RoleAssignmentsEditor({
                           replace(index, { ...row, panels: next });
                         }}
                       >
-                        {pickLabel(panel.label, currentLanguage())}
+                        {panel.label}
                       </Checkbox>
                     );
                   })}

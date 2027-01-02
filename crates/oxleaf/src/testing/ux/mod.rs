@@ -52,13 +52,15 @@ pub const FIXTURE_AGENT_TOKEN: &str = "oxl_fixtureAgentTokenFixtureAgentTokenFix
 pub const FIXTURE_IVY_INVITATION_TOKEN: &str = "fixtureInvitationTokenFixtureInvitationToke";
 
 /// The registration of the UX fixture: [`content_types`], [`site_groups`], [`roles`],
-/// [`asset_settings`] and [`transforms`].
+/// [`asset_settings`], [`transforms`] and
+/// [`admin_languages`].
 pub fn configure(ox: &mut Oxleaf) {
     content_types(ox);
     site_groups(ox);
     roles(ox);
     asset_settings(ox);
     transforms(ox);
+    admin_languages(ox);
 }
 
 /// The registration of "the UX fixture with following": [`configure`] in which `demo-nl` follows
@@ -70,6 +72,7 @@ pub fn configure_following(ox: &mut Oxleaf) {
     roles(ox);
     asset_settings(ox);
     transforms(ox);
+    admin_languages(ox);
 }
 
 /// The same UX seed with a page and two kinds of owned records allowed under a category.
@@ -85,6 +88,7 @@ pub(super) fn configure_owned(ox: &mut Oxleaf) {
     roles(ox);
     asset_settings(ox);
     transforms(ox);
+    admin_languages(ox);
 }
 
 /// The same UX seed with a video on an article and videos allowed in its text.
@@ -98,6 +102,7 @@ pub(super) fn configure_video(ox: &mut Oxleaf) {
     roles(ox);
     asset_settings(ox);
     transforms(ox);
+    admin_languages(ox);
 }
 
 /// The same UX seed with opening hours in the settings, edited as a table.
@@ -111,6 +116,14 @@ pub(super) fn configure_table(ox: &mut Oxleaf) {
     roles(ox);
     asset_settings(ox);
     transforms(ox);
+    admin_languages(ox);
+}
+
+/// The admin of the UX fixture is offered in English and Dutch. The Dutch labels are translations of
+/// the fixture, as a package brings them. Some labels have none on purpose, such as "Site name".
+pub fn admin_languages(ox: &mut Oxleaf) {
+    ox.admin_languages(["en", "nl"]);
+    ox.translations.push(laravel::embed!("src/testing/ux/lang"));
 }
 
 /// The image transforms of the UX fixture, each a crop: `card` 600 × 400, `square` 400 × 400 and
@@ -182,11 +195,11 @@ fn site_groups_with(ox: &mut Oxleaf, following: bool) {
         group.panels(
             "Data",
             [
-                Panel::list(Label::new("Categories").with("nl", "Categorieën"))
+                Panel::list("Categories")
                     .from("/categories")
                     .content_type::<Category>()
                     .sort_by("title"),
-                Panel::single(Label::new("Main menu").with("nl", "Hoofdmenu"))
+                Panel::single("Main menu")
                     .icon("list-tree")
                     .leaf("/_data/main-menu"),
                 Panel::single(settings())
@@ -221,14 +234,14 @@ fn site_groups_with(ox: &mut Oxleaf, following: bool) {
 /// The columns of a News panel: Title, Status, Published at, Category.
 const NEWS_COLUMNS: [&str; 4] = ["title", "status", "published_at", "category"];
 
-fn pages() -> Label {
-    Label::new("Pages").with("nl", "Pagina's")
+fn pages() -> &'static str {
+    "Pages"
 }
 
-fn news() -> Label {
-    Label::new("News").with("nl", "Nieuws")
+fn news() -> &'static str {
+    "News"
 }
 
-fn settings() -> Label {
-    Label::new("Settings").with("nl", "Instellingen")
+fn settings() -> &'static str {
+    "Settings"
 }

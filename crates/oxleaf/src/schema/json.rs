@@ -9,7 +9,6 @@ use super::description::{
     OptionDef, PanelDef, PanelKind, PanelSection, PickerGroup, Precision, PreviewTarget,
     SCHEMA_VERSION, SchemaDescription, SiteGroupPanels, TabDef, Width,
 };
-use super::label::Label;
 use super::rich_text::{RichTextCatalog, RichTextProfile};
 
 type Result<T> = std::result::Result<T, String>;
@@ -80,8 +79,8 @@ fn content_type(value: &Value, at: &str) -> Result<ContentTypeDef> {
     )?;
     Ok(ContentTypeDef {
         handle: object.string("handle")?,
-        label: object.label("label")?,
-        label_plural: object.label("label_plural")?,
+        label: object.string("label")?,
+        label_plural: object.string("label_plural")?,
         icon: object.optional_string("icon")?,
         routable: object.bool("routable")?,
         children: object.strings("children")?,
@@ -109,7 +108,7 @@ fn tab(value: &Value, at: &str) -> Result<TabDef> {
     let mut object = Object::new(value, at, &["handle", "label"])?;
     Ok(TabDef {
         handle: object.string("handle")?,
-        label: object.label("label")?,
+        label: object.string("label")?,
     })
 }
 
@@ -121,9 +120,9 @@ fn block(value: &Value, at: &str) -> Result<BlockDef> {
     )?;
     Ok(BlockDef {
         handle: object.string("handle")?,
-        label: object.label("label")?,
-        label_plural: object.label("label_plural")?,
-        help: object.optional_label("help")?,
+        label: object.string("label")?,
+        label_plural: object.string("label_plural")?,
+        help: object.optional_string("help")?,
         icon: object.optional_string("icon")?,
         fields: array(object.take("fields")?, &format!("{at}.fields"), field)?,
     })
@@ -133,7 +132,7 @@ fn group(value: &Value, at: &str) -> Result<GroupDef> {
     let mut object = Object::new(value, at, &["handle", "label", "fields"])?;
     Ok(GroupDef {
         handle: object.string("handle")?,
-        label: object.label("label")?,
+        label: object.string("label")?,
         fields: array(object.take("fields")?, &format!("{at}.fields"), field)?,
     })
 }
@@ -168,8 +167,8 @@ fn field(value: &Value, at: &str) -> Result<FieldDef> {
     let field_type = object.string("type")?;
     let field_type = FieldType::from_wire(&field_type)
         .ok_or_else(|| format!("{at}: `{field_type}` is not a field type"))?;
-    let label = object.label("label")?;
-    let help = object.optional_label("help")?;
+    let label = object.string("label")?;
+    let help = object.optional_string("help")?;
     let required = object.bool("required")?;
     let shared = object.bool("shared")?;
     let indexed = object.bool("indexed")?;
@@ -386,7 +385,7 @@ fn option(value: &Value, at: &str) -> Result<OptionDef> {
     let mut object = Object::new(value, at, &["value", "label"])?;
     Ok(OptionDef {
         value: object.string("value")?,
-        label: object.label("label")?,
+        label: object.string("label")?,
     })
 }
 
@@ -394,7 +393,7 @@ fn picker_group(value: &Value, at: &str) -> Result<PickerGroup> {
     let mut object = Object::new(value, at, &["handle", "label", "blocks"])?;
     Ok(PickerGroup {
         handle: object.string("handle")?,
-        label: object.label("label")?,
+        label: object.string("label")?,
         blocks: object.strings("blocks")?,
     })
 }
@@ -409,7 +408,7 @@ fn site_group_panels(value: &Value, at: &str) -> Result<SiteGroupPanels> {
 fn section(value: &Value, at: &str) -> Result<PanelSection> {
     let mut object = Object::new(value, at, &["heading", "panels"])?;
     Ok(PanelSection {
-        heading: object.label("heading")?,
+        heading: object.string("heading")?,
         panels: array(object.take("panels")?, &format!("{at}.panels"), panel)?,
     })
 }
@@ -437,7 +436,7 @@ fn panel(value: &Value, at: &str) -> Result<PanelDef> {
         handle,
         kind: PanelKind::from_wire(&kind)
             .ok_or_else(|| format!("{at}: `{kind}` is not a panel kind"))?,
-        label: object.label("label")?,
+        label: object.string("label")?,
         from: object.optional_string("from")?,
         content_type: object.optional_string("content_type")?,
         sort: object.optional_string("sort")?,
@@ -534,18 +533,6 @@ impl<'a> Object<'a> {
                 .map(str::to_owned)
                 .ok_or_else(|| format!("{at} must be a string"))
         })
-    }
-
-    fn label(&mut self, member: &str) -> Result<Label> {
-        let at = format!("{}.{member}", self.at);
-        Label::from_value(self.take(member)?).map_err(|problem| format!("{at}: {problem}"))
-    }
-
-    fn optional_label(&mut self, member: &str) -> Result<Option<Label>> {
-        match self.take(member)? {
-            Value::Null => Ok(None),
-            _ => self.label(member).map(Some),
-        }
     }
 
     fn count(&mut self, member: &str) -> Result<Option<u32>> {

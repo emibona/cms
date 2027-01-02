@@ -1,6 +1,6 @@
 # Deploying with Docker
 
-The `Dockerfile` builds one image with the app binary, the built frontend and Node for the SSR sidecar. `docker/entrypoint.sh` runs one process per container, picked by its first argument:
+The `Dockerfile` builds one image with the app binary, the built frontend, the translations in `lang/` and Node for the SSR sidecar. `docker/entrypoint.sh` runs one process per container, picked by its first argument:
 
 | Argument | Runs |
 |---|---|

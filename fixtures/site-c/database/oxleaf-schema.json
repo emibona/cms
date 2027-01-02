@@ -1,5 +1,5 @@
 {
-  "oxleaf_snapshot": 1,
+  "oxleaf_snapshot": 2,
   "migrations": [],
   "site_groups": [
     {
@@ -18,16 +18,12 @@
     }
   ],
   "schema": {
-    "oxleaf_schema": 1,
+    "oxleaf_schema": 2,
     "content_types": [
       {
         "handle": "author",
-        "label": {
-          "en": "Author"
-        },
-        "label_plural": {
-          "en": "Authors"
-        },
+        "label": "Author",
+        "label_plural": "Authors",
         "icon": null,
         "routable": false,
         "children": [],
@@ -42,10 +38,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -62,9 +55,7 @@
           {
             "handle": "role",
             "type": "text",
-            "label": {
-              "en": "Role"
-            },
+            "label": "Role",
             "help": null,
             "required": false,
             "shared": false,
@@ -81,9 +72,7 @@
           {
             "handle": "photo",
             "type": "asset",
-            "label": {
-              "en": "Photo"
-            },
+            "label": "Photo",
             "help": null,
             "required": false,
             "shared": false,
@@ -104,9 +93,7 @@
           {
             "handle": "bio",
             "type": "text",
-            "label": {
-              "en": "Bio"
-            },
+            "label": "Bio",
             "help": null,
             "required": false,
             "shared": false,
@@ -123,9 +110,7 @@
           {
             "handle": "email",
             "type": "email",
-            "label": {
-              "en": "Email"
-            },
+            "label": "Email",
             "help": null,
             "required": false,
             "shared": false,
@@ -140,12 +125,8 @@
       },
       {
         "handle": "contact-page",
-        "label": {
-          "en": "Contact page"
-        },
-        "label_plural": {
-          "en": "Contact pages"
-        },
+        "label": "Contact page",
+        "label_plural": "Contact pages",
         "icon": null,
         "routable": true,
         "children": [],
@@ -158,26 +139,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -194,9 +167,7 @@
           {
             "handle": "intro",
             "type": "rich-text",
-            "label": {
-              "en": "Intro"
-            },
+            "label": "Intro",
             "help": null,
             "required": false,
             "shared": false,
@@ -242,9 +213,7 @@
           {
             "handle": "departments",
             "type": "list",
-            "label": {
-              "en": "Departments"
-            },
+            "label": "Departments",
             "help": null,
             "required": false,
             "shared": false,
@@ -262,9 +231,7 @@
           {
             "handle": "locations",
             "type": "relation",
-            "label": {
-              "en": "Locations"
-            },
+            "label": "Locations",
             "help": null,
             "required": false,
             "shared": false,
@@ -285,9 +252,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -309,12 +274,8 @@
       },
       {
         "handle": "content-page",
-        "label": {
-          "en": "Content page"
-        },
-        "label_plural": {
-          "en": "Content pages"
-        },
+        "label": "Content page",
+        "label_plural": "Content pages",
         "icon": null,
         "routable": true,
         "children": [
@@ -329,26 +290,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -365,9 +318,7 @@
           {
             "handle": "intro",
             "type": "text",
-            "label": {
-              "en": "Intro"
-            },
+            "label": "Intro",
             "help": null,
             "required": false,
             "shared": false,
@@ -384,9 +335,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -423,9 +372,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -447,12 +394,8 @@
       },
       {
         "handle": "event",
-        "label": {
-          "en": "Event"
-        },
-        "label_plural": {
-          "en": "Events"
-        },
+        "label": "Event",
+        "label_plural": "Events",
         "icon": null,
         "routable": true,
         "children": [],
@@ -465,26 +408,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -501,9 +436,7 @@
           {
             "handle": "starts_at",
             "type": "date-time",
-            "label": {
-              "en": "Starts at"
-            },
+            "label": "Starts at",
             "help": null,
             "required": true,
             "shared": true,
@@ -519,9 +452,7 @@
           {
             "handle": "ends_at",
             "type": "date-time",
-            "label": {
-              "en": "Ends at"
-            },
+            "label": "Ends at",
             "help": null,
             "required": false,
             "shared": true,
@@ -537,9 +468,7 @@
           {
             "handle": "location",
             "type": "relation",
-            "label": {
-              "en": "Location"
-            },
+            "label": "Location",
             "help": null,
             "required": false,
             "shared": false,
@@ -560,9 +489,7 @@
           {
             "handle": "signup",
             "type": "link",
-            "label": {
-              "en": "Signup"
-            },
+            "label": "Signup",
             "help": null,
             "required": false,
             "shared": false,
@@ -584,9 +511,7 @@
           {
             "handle": "description",
             "type": "rich-text",
-            "label": {
-              "en": "Description"
-            },
+            "label": "Description",
             "help": null,
             "required": false,
             "shared": false,
@@ -632,9 +557,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -656,12 +579,8 @@
       },
       {
         "handle": "faq-item",
-        "label": {
-          "en": "Faq item"
-        },
-        "label_plural": {
-          "en": "Faq items"
-        },
+        "label": "Faq item",
+        "label_plural": "Faq items",
         "icon": null,
         "routable": false,
         "children": [],
@@ -676,10 +595,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -696,9 +612,7 @@
           {
             "handle": "answer",
             "type": "rich-text",
-            "label": {
-              "en": "Answer"
-            },
+            "label": "Answer",
             "help": null,
             "required": true,
             "shared": false,
@@ -744,9 +658,7 @@
           {
             "handle": "topics",
             "type": "relation",
-            "label": {
-              "en": "Topics"
-            },
+            "label": "Topics",
             "help": null,
             "required": false,
             "shared": false,
@@ -768,12 +680,8 @@
       },
       {
         "handle": "footer",
-        "label": {
-          "en": "Footer"
-        },
-        "label_plural": {
-          "en": "Footers"
-        },
+        "label": "Footer",
+        "label_plural": "Footers",
         "icon": null,
         "routable": false,
         "children": [],
@@ -788,10 +696,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -808,9 +713,7 @@
           {
             "handle": "tagline",
             "type": "text",
-            "label": {
-              "en": "Tagline"
-            },
+            "label": "Tagline",
             "help": null,
             "required": false,
             "shared": false,
@@ -827,9 +730,7 @@
           {
             "handle": "links",
             "type": "list",
-            "label": {
-              "en": "Links"
-            },
+            "label": "Links",
             "help": null,
             "required": false,
             "shared": false,
@@ -847,9 +748,7 @@
           {
             "handle": "social",
             "type": "list",
-            "label": {
-              "en": "Social"
-            },
+            "label": "Social",
             "help": null,
             "required": false,
             "shared": false,
@@ -867,9 +766,7 @@
           {
             "handle": "legal",
             "type": "rich-text",
-            "label": {
-              "en": "Legal"
-            },
+            "label": "Legal",
             "help": null,
             "required": false,
             "shared": false,
@@ -916,12 +813,8 @@
       },
       {
         "handle": "home-page",
-        "label": {
-          "en": "Home page"
-        },
-        "label_plural": {
-          "en": "Home pages"
-        },
+        "label": "Home page",
+        "label_plural": "Home pages",
         "icon": null,
         "routable": true,
         "children": [
@@ -940,26 +833,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -976,9 +861,7 @@
           {
             "handle": "hero_heading",
             "type": "text",
-            "label": {
-              "en": "Hero heading"
-            },
+            "label": "Hero heading",
             "help": null,
             "required": true,
             "shared": false,
@@ -995,9 +878,7 @@
           {
             "handle": "hero_image",
             "type": "asset",
-            "label": {
-              "en": "Hero image"
-            },
+            "label": "Hero image",
             "help": null,
             "required": false,
             "shared": false,
@@ -1018,9 +899,7 @@
           {
             "handle": "intro",
             "type": "rich-text",
-            "label": {
-              "en": "Intro"
-            },
+            "label": "Intro",
             "help": null,
             "required": false,
             "shared": false,
@@ -1066,9 +945,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -1105,9 +982,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -1129,12 +1004,8 @@
       },
       {
         "handle": "landing-page",
-        "label": {
-          "en": "Landing page"
-        },
-        "label_plural": {
-          "en": "Landing pages"
-        },
+        "label": "Landing page",
+        "label_plural": "Landing pages",
         "icon": null,
         "routable": true,
         "children": [],
@@ -1147,26 +1018,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1183,9 +1046,7 @@
           {
             "handle": "hide_navigation",
             "type": "boolean",
-            "label": {
-              "en": "Hide navigation"
-            },
+            "label": "Hide navigation",
             "help": null,
             "required": false,
             "shared": false,
@@ -1199,9 +1060,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -1238,9 +1097,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -1262,12 +1119,8 @@
       },
       {
         "handle": "legal-page",
-        "label": {
-          "en": "Legal page"
-        },
-        "label_plural": {
-          "en": "Legal pages"
-        },
+        "label": "Legal page",
+        "label_plural": "Legal pages",
         "icon": null,
         "routable": true,
         "children": [],
@@ -1280,26 +1133,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1316,9 +1161,7 @@
           {
             "handle": "body",
             "type": "rich-text",
-            "label": {
-              "en": "Body"
-            },
+            "label": "Body",
             "help": null,
             "required": true,
             "shared": false,
@@ -1364,9 +1207,7 @@
           {
             "handle": "updated_on",
             "type": "date-time",
-            "label": {
-              "en": "Updated on"
-            },
+            "label": "Updated on",
             "help": null,
             "required": false,
             "shared": false,
@@ -1382,9 +1223,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -1406,12 +1245,8 @@
       },
       {
         "handle": "location",
-        "label": {
-          "en": "Location"
-        },
-        "label_plural": {
-          "en": "Locations"
-        },
+        "label": "Location",
+        "label_plural": "Locations",
         "icon": null,
         "routable": true,
         "children": [],
@@ -1424,26 +1259,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1460,9 +1287,7 @@
           {
             "handle": "address",
             "type": "struct",
-            "label": {
-              "en": "Address"
-            },
+            "label": "Address",
             "help": null,
             "required": false,
             "shared": false,
@@ -1483,9 +1308,7 @@
           {
             "handle": "phone",
             "type": "link",
-            "label": {
-              "en": "Phone"
-            },
+            "label": "Phone",
             "help": null,
             "required": false,
             "shared": false,
@@ -1507,9 +1330,7 @@
           {
             "handle": "email",
             "type": "email",
-            "label": {
-              "en": "Email"
-            },
+            "label": "Email",
             "help": null,
             "required": false,
             "shared": false,
@@ -1523,9 +1344,7 @@
           {
             "handle": "opening_hours",
             "type": "list",
-            "label": {
-              "en": "Opening hours"
-            },
+            "label": "Opening hours",
             "help": null,
             "required": false,
             "shared": false,
@@ -1543,9 +1362,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -1566,9 +1383,7 @@
           {
             "handle": "route",
             "type": "link",
-            "label": {
-              "en": "Route"
-            },
+            "label": "Route",
             "help": null,
             "required": false,
             "shared": false,
@@ -1590,9 +1405,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -1614,12 +1427,8 @@
       },
       {
         "handle": "navigation",
-        "label": {
-          "en": "Navigation"
-        },
-        "label_plural": {
-          "en": "Navigations"
-        },
+        "label": "Navigation",
+        "label_plural": "Navigations",
         "icon": null,
         "routable": false,
         "children": [],
@@ -1634,10 +1443,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1654,9 +1460,7 @@
           {
             "handle": "items",
             "type": "list",
-            "label": {
-              "en": "Items"
-            },
+            "label": "Items",
             "help": null,
             "required": false,
             "shared": false,
@@ -1675,12 +1479,8 @@
       },
       {
         "handle": "news-article",
-        "label": {
-          "en": "News article"
-        },
-        "label_plural": {
-          "en": "News articles"
-        },
+        "label": "News article",
+        "label_plural": "News articles",
         "icon": null,
         "routable": true,
         "children": [],
@@ -1693,26 +1493,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1729,9 +1521,7 @@
           {
             "handle": "summary",
             "type": "text",
-            "label": {
-              "en": "Summary"
-            },
+            "label": "Summary",
             "help": null,
             "required": false,
             "shared": false,
@@ -1748,9 +1538,7 @@
           {
             "handle": "published_at",
             "type": "date-time",
-            "label": {
-              "en": "Published at"
-            },
+            "label": "Published at",
             "help": null,
             "required": true,
             "shared": true,
@@ -1766,9 +1554,7 @@
           {
             "handle": "author",
             "type": "relation",
-            "label": {
-              "en": "Author"
-            },
+            "label": "Author",
             "help": null,
             "required": false,
             "shared": true,
@@ -1789,9 +1575,7 @@
           {
             "handle": "topics",
             "type": "relation",
-            "label": {
-              "en": "Topics"
-            },
+            "label": "Topics",
             "help": null,
             "required": false,
             "shared": false,
@@ -1812,9 +1596,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": true,
@@ -1835,9 +1617,7 @@
           {
             "handle": "body",
             "type": "rich-text",
-            "label": {
-              "en": "Body"
-            },
+            "label": "Body",
             "help": null,
             "required": false,
             "shared": false,
@@ -1883,9 +1663,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -1911,9 +1689,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -1935,12 +1711,8 @@
       },
       {
         "handle": "overview-page",
-        "label": {
-          "en": "Overview page"
-        },
-        "label_plural": {
-          "en": "Overview pages"
-        },
+        "label": "Overview page",
+        "label_plural": "Overview pages",
         "icon": null,
         "routable": true,
         "children": [
@@ -1960,26 +1732,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -1996,9 +1760,7 @@
           {
             "handle": "lists",
             "type": "select",
-            "label": {
-              "en": "Lists"
-            },
+            "label": "Lists",
             "help": null,
             "required": true,
             "shared": false,
@@ -2011,39 +1773,27 @@
               "options": [
                 {
                   "value": "news",
-                  "label": {
-                    "en": "News"
-                  }
+                  "label": "News"
                 },
                 {
                   "value": "products",
-                  "label": {
-                    "en": "Products"
-                  }
+                  "label": "Products"
                 },
                 {
                   "value": "locations",
-                  "label": {
-                    "en": "Locations"
-                  }
+                  "label": "Locations"
                 },
                 {
                   "value": "events",
-                  "label": {
-                    "en": "Events"
-                  }
+                  "label": "Events"
                 },
                 {
                   "value": "vacancies",
-                  "label": {
-                    "en": "Vacancies"
-                  }
+                  "label": "Vacancies"
                 },
                 {
                   "value": "stories",
-                  "label": {
-                    "en": "Stories"
-                  }
+                  "label": "Stories"
                 }
               ],
               "nullable": true
@@ -2052,9 +1802,7 @@
           {
             "handle": "intro",
             "type": "rich-text",
-            "label": {
-              "en": "Intro"
-            },
+            "label": "Intro",
             "help": null,
             "required": false,
             "shared": false,
@@ -2100,9 +1848,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -2139,9 +1885,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -2163,12 +1907,8 @@
       },
       {
         "handle": "product",
-        "label": {
-          "en": "Product"
-        },
-        "label_plural": {
-          "en": "Products"
-        },
+        "label": "Product",
+        "label_plural": "Products",
         "icon": null,
         "routable": true,
         "children": [],
@@ -2181,26 +1921,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -2217,9 +1949,7 @@
           {
             "handle": "sku",
             "type": "text",
-            "label": {
-              "en": "Sku"
-            },
+            "label": "Sku",
             "help": null,
             "required": true,
             "shared": true,
@@ -2236,9 +1966,7 @@
           {
             "handle": "price",
             "type": "number",
-            "label": {
-              "en": "Price"
-            },
+            "label": "Price",
             "help": null,
             "required": false,
             "shared": true,
@@ -2257,9 +1985,7 @@
           {
             "handle": "in_stock",
             "type": "boolean",
-            "label": {
-              "en": "In stock"
-            },
+            "label": "In stock",
             "help": null,
             "required": false,
             "shared": true,
@@ -2273,9 +1999,7 @@
           {
             "handle": "images",
             "type": "asset",
-            "label": {
-              "en": "Images"
-            },
+            "label": "Images",
             "help": null,
             "required": false,
             "shared": false,
@@ -2296,9 +2020,7 @@
           {
             "handle": "description",
             "type": "rich-text",
-            "label": {
-              "en": "Description"
-            },
+            "label": "Description",
             "help": null,
             "required": false,
             "shared": false,
@@ -2344,9 +2066,7 @@
           {
             "handle": "specs",
             "type": "list",
-            "label": {
-              "en": "Specs"
-            },
+            "label": "Specs",
             "help": null,
             "required": false,
             "shared": false,
@@ -2364,9 +2084,7 @@
           {
             "handle": "related",
             "type": "relation",
-            "label": {
-              "en": "Related"
-            },
+            "label": "Related",
             "help": null,
             "required": false,
             "shared": false,
@@ -2387,9 +2105,7 @@
           {
             "handle": "brochure",
             "type": "asset",
-            "label": {
-              "en": "Brochure"
-            },
+            "label": "Brochure",
             "help": null,
             "required": false,
             "shared": false,
@@ -2408,9 +2124,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -2436,9 +2150,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -2460,12 +2172,8 @@
       },
       {
         "handle": "product-category",
-        "label": {
-          "en": "Product category"
-        },
-        "label_plural": {
-          "en": "Product categorys"
-        },
+        "label": "Product category",
+        "label_plural": "Product categorys",
         "icon": null,
         "routable": true,
         "children": [
@@ -2482,10 +2190,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -2502,9 +2207,7 @@
           {
             "handle": "description",
             "type": "rich-text",
-            "label": {
-              "en": "Description"
-            },
+            "label": "Description",
             "help": null,
             "required": false,
             "shared": false,
@@ -2550,9 +2253,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -2573,9 +2274,7 @@
           {
             "handle": "sort_order",
             "type": "number",
-            "label": {
-              "en": "Sort order"
-            },
+            "label": "Sort order",
             "help": null,
             "required": false,
             "shared": true,
@@ -2595,12 +2294,8 @@
       },
       {
         "handle": "site-settings",
-        "label": {
-          "en": "Site settings"
-        },
-        "label_plural": {
-          "en": "Site settingss"
-        },
+        "label": "Site settings",
+        "label_plural": "Site settingss",
         "icon": null,
         "routable": false,
         "children": [],
@@ -2615,10 +2310,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -2635,9 +2327,7 @@
           {
             "handle": "site_name",
             "type": "text",
-            "label": {
-              "en": "Site name"
-            },
+            "label": "Site name",
             "help": null,
             "required": true,
             "shared": false,
@@ -2654,9 +2344,7 @@
           {
             "handle": "contact_email",
             "type": "email",
-            "label": {
-              "en": "Contact email"
-            },
+            "label": "Contact email",
             "help": null,
             "required": false,
             "shared": true,
@@ -2670,9 +2358,7 @@
           {
             "handle": "phone",
             "type": "link",
-            "label": {
-              "en": "Phone"
-            },
+            "label": "Phone",
             "help": null,
             "required": false,
             "shared": false,
@@ -2694,9 +2380,7 @@
           {
             "handle": "address",
             "type": "struct",
-            "label": {
-              "en": "Address"
-            },
+            "label": "Address",
             "help": null,
             "required": false,
             "shared": false,
@@ -2717,9 +2401,7 @@
           {
             "handle": "audiences",
             "type": "multi-select",
-            "label": {
-              "en": "Audiences"
-            },
+            "label": "Audiences",
             "help": null,
             "required": false,
             "shared": false,
@@ -2732,15 +2414,11 @@
               "options": [
                 {
                   "value": "consumer",
-                  "label": {
-                    "en": "Consumer"
-                  }
+                  "label": "Consumer"
                 },
                 {
                   "value": "business",
-                  "label": {
-                    "en": "Business"
-                  }
+                  "label": "Business"
                 }
               ],
               "min": null,
@@ -2750,9 +2428,7 @@
           {
             "handle": "default_share_image",
             "type": "asset",
-            "label": {
-              "en": "Default share image"
-            },
+            "label": "Default share image",
             "help": null,
             "required": false,
             "shared": false,
@@ -2774,12 +2450,8 @@
       },
       {
         "handle": "story",
-        "label": {
-          "en": "Story"
-        },
-        "label_plural": {
-          "en": "Storys"
-        },
+        "label": "Story",
+        "label_plural": "Storys",
         "icon": null,
         "routable": true,
         "children": [],
@@ -2792,26 +2464,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -2828,9 +2492,7 @@
           {
             "handle": "customer_name",
             "type": "text",
-            "label": {
-              "en": "Customer name"
-            },
+            "label": "Customer name",
             "help": null,
             "required": false,
             "shared": false,
@@ -2847,9 +2509,7 @@
           {
             "handle": "quote",
             "type": "text",
-            "label": {
-              "en": "Quote"
-            },
+            "label": "Quote",
             "help": null,
             "required": false,
             "shared": false,
@@ -2866,9 +2526,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -2889,9 +2547,7 @@
           {
             "handle": "products",
             "type": "relation",
-            "label": {
-              "en": "Products"
-            },
+            "label": "Products",
             "help": null,
             "required": false,
             "shared": false,
@@ -2912,9 +2568,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -2940,9 +2594,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -2964,12 +2616,8 @@
       },
       {
         "handle": "topic",
-        "label": {
-          "en": "Topic"
-        },
-        "label_plural": {
-          "en": "Topics"
-        },
+        "label": "Topic",
+        "label_plural": "Topics",
         "icon": null,
         "routable": false,
         "children": [],
@@ -2984,10 +2632,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -3004,9 +2649,7 @@
           {
             "handle": "color",
             "type": "select",
-            "label": {
-              "en": "Color"
-            },
+            "label": "Color",
             "help": null,
             "required": false,
             "shared": false,
@@ -3019,21 +2662,15 @@
               "options": [
                 {
                   "value": "green",
-                  "label": {
-                    "en": "Green"
-                  }
+                  "label": "Green"
                 },
                 {
                   "value": "blue",
-                  "label": {
-                    "en": "Blue"
-                  }
+                  "label": "Blue"
                 },
                 {
                   "value": "orange",
-                  "label": {
-                    "en": "Orange"
-                  }
+                  "label": "Orange"
                 }
               ],
               "nullable": false
@@ -3043,12 +2680,8 @@
       },
       {
         "handle": "vacancy",
-        "label": {
-          "en": "Vacancy"
-        },
-        "label_plural": {
-          "en": "Vacancys"
-        },
+        "label": "Vacancy",
+        "label_plural": "Vacancys",
         "icon": null,
         "routable": true,
         "children": [],
@@ -3061,26 +2694,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -3097,9 +2722,7 @@
           {
             "handle": "department",
             "type": "select",
-            "label": {
-              "en": "Department"
-            },
+            "label": "Department",
             "help": null,
             "required": true,
             "shared": false,
@@ -3112,27 +2735,19 @@
               "options": [
                 {
                   "value": "sales",
-                  "label": {
-                    "en": "Sales"
-                  }
+                  "label": "Sales"
                 },
                 {
                   "value": "service",
-                  "label": {
-                    "en": "Service"
-                  }
+                  "label": "Service"
                 },
                 {
                   "value": "logistics",
-                  "label": {
-                    "en": "Logistics"
-                  }
+                  "label": "Logistics"
                 },
                 {
                   "value": "office",
-                  "label": {
-                    "en": "Office"
-                  }
+                  "label": "Office"
                 }
               ],
               "nullable": true
@@ -3141,9 +2756,7 @@
           {
             "handle": "hours_per_week",
             "type": "number",
-            "label": {
-              "en": "Hours per week"
-            },
+            "label": "Hours per week",
             "help": null,
             "required": false,
             "shared": false,
@@ -3162,9 +2775,7 @@
           {
             "handle": "location",
             "type": "relation",
-            "label": {
-              "en": "Location"
-            },
+            "label": "Location",
             "help": null,
             "required": false,
             "shared": false,
@@ -3185,9 +2796,7 @@
           {
             "handle": "closes_at",
             "type": "date-time",
-            "label": {
-              "en": "Closes at"
-            },
+            "label": "Closes at",
             "help": null,
             "required": false,
             "shared": false,
@@ -3203,9 +2812,7 @@
           {
             "handle": "apply_email",
             "type": "email",
-            "label": {
-              "en": "Apply email"
-            },
+            "label": "Apply email",
             "help": null,
             "required": true,
             "shared": false,
@@ -3219,9 +2826,7 @@
           {
             "handle": "description",
             "type": "rich-text",
-            "label": {
-              "en": "Description"
-            },
+            "label": "Description",
             "help": null,
             "required": false,
             "shared": false,
@@ -3267,9 +2872,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -3293,21 +2896,15 @@
     "blocks": [
       {
         "handle": "accordion",
-        "label": {
-          "en": "Accordion"
-        },
-        "label_plural": {
-          "en": "Accordions"
-        },
+        "label": "Accordion",
+        "label_plural": "Accordions",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": false,
             "shared": false,
@@ -3324,9 +2921,7 @@
           {
             "handle": "items",
             "type": "blocks",
-            "label": {
-              "en": "Items"
-            },
+            "label": "Items",
             "help": null,
             "required": false,
             "shared": false,
@@ -3348,21 +2943,15 @@
       },
       {
         "handle": "accordion-item",
-        "label": {
-          "en": "Accordion item"
-        },
-        "label_plural": {
-          "en": "Accordion items"
-        },
+        "label": "Accordion item",
+        "label_plural": "Accordion items",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -3379,9 +2968,7 @@
           {
             "handle": "content",
             "type": "blocks",
-            "label": {
-              "en": "Content"
-            },
+            "label": "Content",
             "help": null,
             "required": false,
             "shared": false,
@@ -3403,9 +2990,7 @@
           {
             "handle": "open_by_default",
             "type": "boolean",
-            "label": {
-              "en": "Open by default"
-            },
+            "label": "Open by default",
             "help": null,
             "required": false,
             "shared": false,
@@ -3420,21 +3005,15 @@
       },
       {
         "handle": "button",
-        "label": {
-          "en": "Button"
-        },
-        "label_plural": {
-          "en": "Buttons"
-        },
+        "label": "Button",
+        "label_plural": "Buttons",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -3451,9 +3030,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -3475,9 +3052,7 @@
           {
             "handle": "style",
             "type": "select",
-            "label": {
-              "en": "Style"
-            },
+            "label": "Style",
             "help": null,
             "required": false,
             "shared": false,
@@ -3490,15 +3065,11 @@
               "options": [
                 {
                   "value": "primary",
-                  "label": {
-                    "en": "Primary"
-                  }
+                  "label": "Primary"
                 },
                 {
                   "value": "secondary",
-                  "label": {
-                    "en": "Secondary"
-                  }
+                  "label": "Secondary"
                 }
               ],
               "nullable": false
@@ -3508,21 +3079,15 @@
       },
       {
         "handle": "button-row",
-        "label": {
-          "en": "Button row"
-        },
-        "label_plural": {
-          "en": "Button rows"
-        },
+        "label": "Button row",
+        "label_plural": "Button rows",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "buttons",
             "type": "blocks",
-            "label": {
-              "en": "Buttons"
-            },
+            "label": "Buttons",
             "help": null,
             "required": false,
             "shared": false,
@@ -3543,9 +3108,7 @@
           {
             "handle": "align",
             "type": "select",
-            "label": {
-              "en": "Align"
-            },
+            "label": "Align",
             "help": null,
             "required": false,
             "shared": false,
@@ -3558,15 +3121,11 @@
               "options": [
                 {
                   "value": "left",
-                  "label": {
-                    "en": "Left"
-                  }
+                  "label": "Left"
                 },
                 {
                   "value": "center",
-                  "label": {
-                    "en": "Center"
-                  }
+                  "label": "Center"
                 }
               ],
               "nullable": false
@@ -3576,21 +3135,15 @@
       },
       {
         "handle": "call-to-action",
-        "label": {
-          "en": "Call to action"
-        },
-        "label_plural": {
-          "en": "Call to actions"
-        },
+        "label": "Call to action",
+        "label_plural": "Call to actions",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": true,
             "shared": false,
@@ -3607,9 +3160,7 @@
           {
             "handle": "body",
             "type": "text",
-            "label": {
-              "en": "Body"
-            },
+            "label": "Body",
             "help": null,
             "required": false,
             "shared": false,
@@ -3626,9 +3177,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -3650,9 +3199,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -3674,21 +3221,15 @@
       },
       {
         "handle": "card-grid",
-        "label": {
-          "en": "Card grid"
-        },
-        "label_plural": {
-          "en": "Card grids"
-        },
+        "label": "Card grid",
+        "label_plural": "Card grids",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": false,
             "shared": false,
@@ -3705,9 +3246,7 @@
           {
             "handle": "cards",
             "type": "relation",
-            "label": {
-              "en": "Cards"
-            },
+            "label": "Cards",
             "help": null,
             "required": false,
             "shared": false,
@@ -3732,21 +3271,15 @@
       },
       {
         "handle": "column",
-        "label": {
-          "en": "Column"
-        },
-        "label_plural": {
-          "en": "Columns"
-        },
+        "label": "Column",
+        "label_plural": "Columns",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "content",
             "type": "blocks",
-            "label": {
-              "en": "Content"
-            },
+            "label": "Content",
             "help": null,
             "required": false,
             "shared": false,
@@ -3770,21 +3303,15 @@
       },
       {
         "handle": "columns",
-        "label": {
-          "en": "Columns"
-        },
-        "label_plural": {
-          "en": "Columnss"
-        },
+        "label": "Columns",
+        "label_plural": "Columnss",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "columns",
             "type": "blocks",
-            "label": {
-              "en": "Columns"
-            },
+            "label": "Columns",
             "help": null,
             "required": false,
             "shared": false,
@@ -3806,21 +3333,15 @@
       },
       {
         "handle": "downloads",
-        "label": {
-          "en": "Downloads"
-        },
-        "label_plural": {
-          "en": "Downloadss"
-        },
+        "label": "Downloads",
+        "label_plural": "Downloadss",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": false,
             "shared": false,
@@ -3837,9 +3358,7 @@
           {
             "handle": "files",
             "type": "asset",
-            "label": {
-              "en": "Files"
-            },
+            "label": "Files",
             "help": null,
             "required": false,
             "shared": false,
@@ -3859,21 +3378,15 @@
       },
       {
         "handle": "faq-list",
-        "label": {
-          "en": "Faq list"
-        },
-        "label_plural": {
-          "en": "Faq lists"
-        },
+        "label": "Faq list",
+        "label_plural": "Faq lists",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": false,
             "shared": false,
@@ -3890,9 +3403,7 @@
           {
             "handle": "items",
             "type": "relation",
-            "label": {
-              "en": "Items"
-            },
+            "label": "Items",
             "help": null,
             "required": false,
             "shared": false,
@@ -3914,21 +3425,15 @@
       },
       {
         "handle": "gallery",
-        "label": {
-          "en": "Gallery"
-        },
-        "label_plural": {
-          "en": "Gallerys"
-        },
+        "label": "Gallery",
+        "label_plural": "Gallerys",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "images",
             "type": "asset",
-            "label": {
-              "en": "Images"
-            },
+            "label": "Images",
             "help": null,
             "required": false,
             "shared": false,
@@ -3949,9 +3454,7 @@
           {
             "handle": "columns",
             "type": "number",
-            "label": {
-              "en": "Columns"
-            },
+            "label": "Columns",
             "help": null,
             "required": false,
             "shared": false,
@@ -3971,21 +3474,15 @@
       },
       {
         "handle": "hero",
-        "label": {
-          "en": "Hero"
-        },
-        "label_plural": {
-          "en": "Heros"
-        },
+        "label": "Hero",
+        "label_plural": "Heros",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": true,
             "shared": false,
@@ -4002,9 +3499,7 @@
           {
             "handle": "subheading",
             "type": "text",
-            "label": {
-              "en": "Subheading"
-            },
+            "label": "Subheading",
             "help": null,
             "required": false,
             "shared": false,
@@ -4021,9 +3516,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -4044,9 +3537,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": false,
             "shared": false,
@@ -4069,21 +3560,15 @@
       },
       {
         "handle": "image",
-        "label": {
-          "en": "Image"
-        },
-        "label_plural": {
-          "en": "Images"
-        },
+        "label": "Image",
+        "label_plural": "Images",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": true,
             "shared": false,
@@ -4104,9 +3589,7 @@
           {
             "handle": "caption",
             "type": "text",
-            "label": {
-              "en": "Caption"
-            },
+            "label": "Caption",
             "help": null,
             "required": false,
             "shared": false,
@@ -4123,9 +3606,7 @@
           {
             "handle": "width",
             "type": "select",
-            "label": {
-              "en": "Width"
-            },
+            "label": "Width",
             "help": null,
             "required": false,
             "shared": false,
@@ -4138,21 +3619,15 @@
               "options": [
                 {
                   "value": "content",
-                  "label": {
-                    "en": "Content"
-                  }
+                  "label": "Content"
                 },
                 {
                   "value": "wide",
-                  "label": {
-                    "en": "Wide"
-                  }
+                  "label": "Wide"
                 },
                 {
                   "value": "full",
-                  "label": {
-                    "en": "Full"
-                  }
+                  "label": "Full"
                 }
               ],
               "nullable": false
@@ -4162,21 +3637,15 @@
       },
       {
         "handle": "location-map",
-        "label": {
-          "en": "Location map"
-        },
-        "label_plural": {
-          "en": "Location maps"
-        },
+        "label": "Location map",
+        "label_plural": "Location maps",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "locations",
             "type": "relation",
-            "label": {
-              "en": "Locations"
-            },
+            "label": "Locations",
             "help": null,
             "required": false,
             "shared": false,
@@ -4197,9 +3666,7 @@
           {
             "handle": "zoom",
             "type": "number",
-            "label": {
-              "en": "Zoom"
-            },
+            "label": "Zoom",
             "help": null,
             "required": false,
             "shared": false,
@@ -4219,21 +3686,15 @@
       },
       {
         "handle": "product-highlight",
-        "label": {
-          "en": "Product highlight"
-        },
-        "label_plural": {
-          "en": "Product highlights"
-        },
+        "label": "Product highlight",
+        "label_plural": "Product highlights",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "product",
             "type": "relation",
-            "label": {
-              "en": "Product"
-            },
+            "label": "Product",
             "help": null,
             "required": true,
             "shared": false,
@@ -4254,9 +3715,7 @@
           {
             "handle": "note",
             "type": "text",
-            "label": {
-              "en": "Note"
-            },
+            "label": "Note",
             "help": null,
             "required": false,
             "shared": false,
@@ -4274,21 +3733,15 @@
       },
       {
         "handle": "quote",
-        "label": {
-          "en": "Quote"
-        },
-        "label_plural": {
-          "en": "Quotes"
-        },
+        "label": "Quote",
+        "label_plural": "Quotes",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "quote",
             "type": "text",
-            "label": {
-              "en": "Quote"
-            },
+            "label": "Quote",
             "help": null,
             "required": true,
             "shared": false,
@@ -4305,9 +3758,7 @@
           {
             "handle": "author",
             "type": "text",
-            "label": {
-              "en": "Author"
-            },
+            "label": "Author",
             "help": null,
             "required": false,
             "shared": false,
@@ -4324,9 +3775,7 @@
           {
             "handle": "photo",
             "type": "asset",
-            "label": {
-              "en": "Photo"
-            },
+            "label": "Photo",
             "help": null,
             "required": false,
             "shared": false,
@@ -4348,21 +3797,15 @@
       },
       {
         "handle": "table",
-        "label": {
-          "en": "Table"
-        },
-        "label_plural": {
-          "en": "Tables"
-        },
+        "label": "Table",
+        "label_plural": "Tables",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "caption",
             "type": "text",
-            "label": {
-              "en": "Caption"
-            },
+            "label": "Caption",
             "help": null,
             "required": false,
             "shared": false,
@@ -4379,9 +3822,7 @@
           {
             "handle": "header_row",
             "type": "boolean",
-            "label": {
-              "en": "Header row"
-            },
+            "label": "Header row",
             "help": null,
             "required": false,
             "shared": false,
@@ -4395,9 +3836,7 @@
           {
             "handle": "rows",
             "type": "list",
-            "label": {
-              "en": "Rows"
-            },
+            "label": "Rows",
             "help": null,
             "required": false,
             "shared": false,
@@ -4416,21 +3855,15 @@
       },
       {
         "handle": "text",
-        "label": {
-          "en": "Text"
-        },
-        "label_plural": {
-          "en": "Texts"
-        },
+        "label": "Text",
+        "label_plural": "Texts",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "body",
             "type": "rich-text",
-            "label": {
-              "en": "Body"
-            },
+            "label": "Body",
             "help": null,
             "required": true,
             "shared": false,
@@ -4477,21 +3910,15 @@
       },
       {
         "handle": "usp-bar",
-        "label": {
-          "en": "Usp bar"
-        },
-        "label_plural": {
-          "en": "Usp bars"
-        },
+        "label": "Usp bar",
+        "label_plural": "Usp bars",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "items",
             "type": "list",
-            "label": {
-              "en": "Items"
-            },
+            "label": "Items",
             "help": null,
             "required": false,
             "shared": false,
@@ -4510,21 +3937,15 @@
       },
       {
         "handle": "video-embed",
-        "label": {
-          "en": "Video embed"
-        },
-        "label_plural": {
-          "en": "Video embeds"
-        },
+        "label": "Video embed",
+        "label_plural": "Video embeds",
         "help": null,
         "icon": null,
         "fields": [
           {
             "handle": "url",
             "type": "link",
-            "label": {
-              "en": "Url"
-            },
+            "label": "Url",
             "help": null,
             "required": true,
             "shared": false,
@@ -4546,9 +3967,7 @@
           {
             "handle": "poster",
             "type": "asset",
-            "label": {
-              "en": "Poster"
-            },
+            "label": "Poster",
             "help": null,
             "required": false,
             "shared": false,
@@ -4569,9 +3988,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title"
-            },
+            "label": "Title",
             "help": null,
             "required": false,
             "shared": false,
@@ -4591,16 +4008,12 @@
     "groups": [
       {
         "handle": "address",
-        "label": {
-          "en": "Address"
-        },
+        "label": "Address",
         "fields": [
           {
             "handle": "street",
             "type": "text",
-            "label": {
-              "en": "Street"
-            },
+            "label": "Street",
             "help": null,
             "required": true,
             "shared": false,
@@ -4617,9 +4030,7 @@
           {
             "handle": "postal_code",
             "type": "text",
-            "label": {
-              "en": "Postal code"
-            },
+            "label": "Postal code",
             "help": null,
             "required": true,
             "shared": false,
@@ -4636,9 +4047,7 @@
           {
             "handle": "city",
             "type": "text",
-            "label": {
-              "en": "City"
-            },
+            "label": "City",
             "help": null,
             "required": true,
             "shared": false,
@@ -4655,9 +4064,7 @@
           {
             "handle": "country",
             "type": "select",
-            "label": {
-              "en": "Country"
-            },
+            "label": "Country",
             "help": null,
             "required": false,
             "shared": false,
@@ -4670,21 +4077,15 @@
               "options": [
                 {
                   "value": "nl",
-                  "label": {
-                    "en": "Nl"
-                  }
+                  "label": "Nl"
                 },
                 {
                   "value": "be",
-                  "label": {
-                    "en": "Be"
-                  }
+                  "label": "Be"
                 },
                 {
                   "value": "de",
-                  "label": {
-                    "en": "De"
-                  }
+                  "label": "De"
                 }
               ],
               "nullable": false
@@ -4694,16 +4095,12 @@
       },
       {
         "handle": "contact-row",
-        "label": {
-          "en": "Contact row"
-        },
+        "label": "Contact row",
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -4720,9 +4117,7 @@
           {
             "handle": "email",
             "type": "email",
-            "label": {
-              "en": "Email"
-            },
+            "label": "Email",
             "help": null,
             "required": false,
             "shared": false,
@@ -4736,9 +4131,7 @@
           {
             "handle": "phone",
             "type": "link",
-            "label": {
-              "en": "Phone"
-            },
+            "label": "Phone",
             "help": null,
             "required": false,
             "shared": false,
@@ -4761,16 +4154,12 @@
       },
       {
         "handle": "nav-item",
-        "label": {
-          "en": "Nav item"
-        },
+        "label": "Nav item",
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -4787,9 +4176,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -4811,9 +4198,7 @@
           {
             "handle": "highlight",
             "type": "boolean",
-            "label": {
-              "en": "Highlight"
-            },
+            "label": "Highlight",
             "help": null,
             "required": false,
             "shared": false,
@@ -4828,16 +4213,12 @@
       },
       {
         "handle": "opening-hours-row",
-        "label": {
-          "en": "Opening hours row"
-        },
+        "label": "Opening hours row",
         "fields": [
           {
             "handle": "day",
             "type": "select",
-            "label": {
-              "en": "Day"
-            },
+            "label": "Day",
             "help": null,
             "required": true,
             "shared": false,
@@ -4850,45 +4231,31 @@
               "options": [
                 {
                   "value": "mon",
-                  "label": {
-                    "en": "Mon"
-                  }
+                  "label": "Mon"
                 },
                 {
                   "value": "tue",
-                  "label": {
-                    "en": "Tue"
-                  }
+                  "label": "Tue"
                 },
                 {
                   "value": "wed",
-                  "label": {
-                    "en": "Wed"
-                  }
+                  "label": "Wed"
                 },
                 {
                   "value": "thu",
-                  "label": {
-                    "en": "Thu"
-                  }
+                  "label": "Thu"
                 },
                 {
                   "value": "fri",
-                  "label": {
-                    "en": "Fri"
-                  }
+                  "label": "Fri"
                 },
                 {
                   "value": "sat",
-                  "label": {
-                    "en": "Sat"
-                  }
+                  "label": "Sat"
                 },
                 {
                   "value": "sun",
-                  "label": {
-                    "en": "Sun"
-                  }
+                  "label": "Sun"
                 }
               ],
               "nullable": true
@@ -4897,9 +4264,7 @@
           {
             "handle": "opens",
             "type": "text",
-            "label": {
-              "en": "Opens"
-            },
+            "label": "Opens",
             "help": null,
             "required": false,
             "shared": false,
@@ -4916,9 +4281,7 @@
           {
             "handle": "closes",
             "type": "text",
-            "label": {
-              "en": "Closes"
-            },
+            "label": "Closes",
             "help": null,
             "required": false,
             "shared": false,
@@ -4935,9 +4298,7 @@
           {
             "handle": "closed",
             "type": "boolean",
-            "label": {
-              "en": "Closed"
-            },
+            "label": "Closed",
             "help": null,
             "required": false,
             "shared": false,
@@ -4952,16 +4313,12 @@
       },
       {
         "handle": "seo",
-        "label": {
-          "en": "SEO"
-        },
+        "label": "SEO",
         "fields": [
           {
             "handle": "meta_title",
             "type": "text",
-            "label": {
-              "en": "Meta title"
-            },
+            "label": "Meta title",
             "help": null,
             "required": false,
             "shared": false,
@@ -4978,9 +4335,7 @@
           {
             "handle": "meta_description",
             "type": "text",
-            "label": {
-              "en": "Meta description"
-            },
+            "label": "Meta description",
             "help": null,
             "required": false,
             "shared": false,
@@ -4997,10 +4352,7 @@
           {
             "handle": "og_image",
             "type": "asset",
-            "label": {
-              "en": "OG image",
-              "nl": "Deelafbeelding"
-            },
+            "label": "OG image",
             "help": null,
             "required": false,
             "shared": false,
@@ -5021,10 +4373,7 @@
           {
             "handle": "no_index",
             "type": "boolean",
-            "label": {
-              "en": "Hide from search engines",
-              "nl": "Verbergen voor zoekmachines"
-            },
+            "label": "Hide from search engines",
             "help": null,
             "required": false,
             "shared": false,
@@ -5039,16 +4388,12 @@
       },
       {
         "handle": "social-link",
-        "label": {
-          "en": "Social link"
-        },
+        "label": "Social link",
         "fields": [
           {
             "handle": "network",
             "type": "select",
-            "label": {
-              "en": "Network"
-            },
+            "label": "Network",
             "help": null,
             "required": true,
             "shared": false,
@@ -5061,21 +4406,15 @@
               "options": [
                 {
                   "value": "mastodon",
-                  "label": {
-                    "en": "Mastodon"
-                  }
+                  "label": "Mastodon"
                 },
                 {
                   "value": "linkedin",
-                  "label": {
-                    "en": "LinkedIn"
-                  }
+                  "label": "LinkedIn"
                 },
                 {
                   "value": "github",
-                  "label": {
-                    "en": "GitHub"
-                  }
+                  "label": "GitHub"
                 }
               ],
               "nullable": true
@@ -5084,9 +4423,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -5109,16 +4446,12 @@
       },
       {
         "handle": "spec-row",
-        "label": {
-          "en": "Spec row"
-        },
+        "label": "Spec row",
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -5135,9 +4468,7 @@
           {
             "handle": "value",
             "type": "text",
-            "label": {
-              "en": "Value"
-            },
+            "label": "Value",
             "help": null,
             "required": true,
             "shared": false,
@@ -5154,9 +4485,7 @@
           {
             "handle": "unit",
             "type": "text",
-            "label": {
-              "en": "Unit"
-            },
+            "label": "Unit",
             "help": null,
             "required": false,
             "shared": false,
@@ -5174,16 +4503,12 @@
       },
       {
         "handle": "table-row",
-        "label": {
-          "en": "Table row"
-        },
+        "label": "Table row",
         "fields": [
           {
             "handle": "c1",
             "type": "text",
-            "label": {
-              "en": "C1"
-            },
+            "label": "C1",
             "help": null,
             "required": true,
             "shared": false,
@@ -5200,9 +4525,7 @@
           {
             "handle": "c2",
             "type": "text",
-            "label": {
-              "en": "C2"
-            },
+            "label": "C2",
             "help": null,
             "required": false,
             "shared": false,
@@ -5219,9 +4542,7 @@
           {
             "handle": "c3",
             "type": "text",
-            "label": {
-              "en": "C3"
-            },
+            "label": "C3",
             "help": null,
             "required": false,
             "shared": false,
@@ -5238,9 +4559,7 @@
           {
             "handle": "c4",
             "type": "text",
-            "label": {
-              "en": "C4"
-            },
+            "label": "C4",
             "help": null,
             "required": false,
             "shared": false,
@@ -5258,16 +4577,12 @@
       },
       {
         "handle": "usp-item",
-        "label": {
-          "en": "Usp item"
-        },
+        "label": "Usp item",
         "fields": [
           {
             "handle": "icon",
             "type": "select",
-            "label": {
-              "en": "Icon"
-            },
+            "label": "Icon",
             "help": null,
             "required": true,
             "shared": false,
@@ -5280,27 +4595,19 @@
               "options": [
                 {
                   "value": "check",
-                  "label": {
-                    "en": "Check"
-                  }
+                  "label": "Check"
                 },
                 {
                   "value": "truck",
-                  "label": {
-                    "en": "Truck"
-                  }
+                  "label": "Truck"
                 },
                 {
                   "value": "clock",
-                  "label": {
-                    "en": "Clock"
-                  }
+                  "label": "Clock"
                 },
                 {
                   "value": "star",
-                  "label": {
-                    "en": "Star"
-                  }
+                  "label": "Star"
                 }
               ],
               "nullable": true
@@ -5309,9 +4616,7 @@
           {
             "handle": "text",
             "type": "text",
-            "label": {
-              "en": "Text"
-            },
+            "label": "Text",
             "help": null,
             "required": true,
             "shared": false,
@@ -5333,16 +4638,12 @@
         "site_group": "north",
         "sections": [
           {
-            "heading": {
-              "en": "Pages"
-            },
+            "heading": "Pages",
             "panels": [
               {
                 "handle": "pages",
                 "kind": "tree",
-                "label": {
-                  "en": "Pages"
-                },
+                "label": "Pages",
                 "from": "/",
                 "content_type": null,
                 "sort": null,
@@ -5360,16 +4661,12 @@
             ]
           },
           {
-            "heading": {
-              "en": "Content"
-            },
+            "heading": "Content",
             "panels": [
               {
                 "handle": "news",
                 "kind": "list",
-                "label": {
-                  "en": "News"
-                },
+                "label": "News",
                 "from": "/news",
                 "content_type": "news-article",
                 "sort": "-published_at",
@@ -5383,9 +4680,7 @@
               {
                 "handle": "products",
                 "kind": "tree",
-                "label": {
-                  "en": "Products"
-                },
+                "label": "Products",
                 "from": "/products",
                 "content_type": null,
                 "sort": null,
@@ -5396,9 +4691,7 @@
               {
                 "handle": "locations",
                 "kind": "list",
-                "label": {
-                  "en": "Locations"
-                },
+                "label": "Locations",
                 "from": "/locations",
                 "content_type": "location",
                 "sort": "title",
@@ -5412,9 +4705,7 @@
               {
                 "handle": "events",
                 "kind": "list",
-                "label": {
-                  "en": "Events"
-                },
+                "label": "Events",
                 "from": "/events",
                 "content_type": "event",
                 "sort": "starts_at",
@@ -5428,9 +4719,7 @@
               {
                 "handle": "vacancies",
                 "kind": "list",
-                "label": {
-                  "en": "Vacancies"
-                },
+                "label": "Vacancies",
                 "from": "/jobs",
                 "content_type": "vacancy",
                 "sort": "title",
@@ -5444,9 +4733,7 @@
               {
                 "handle": "stories",
                 "kind": "list",
-                "label": {
-                  "en": "Stories"
-                },
+                "label": "Stories",
                 "from": "/stories",
                 "content_type": "story",
                 "sort": "title",
@@ -5460,16 +4747,12 @@
             ]
           },
           {
-            "heading": {
-              "en": "Data"
-            },
+            "heading": "Data",
             "panels": [
               {
                 "handle": "authors",
                 "kind": "list",
-                "label": {
-                  "en": "Authors"
-                },
+                "label": "Authors",
                 "from": "/_data",
                 "content_type": "author",
                 "sort": "title",
@@ -5483,9 +4766,7 @@
               {
                 "handle": "topics",
                 "kind": "list",
-                "label": {
-                  "en": "Topics"
-                },
+                "label": "Topics",
                 "from": "/_data",
                 "content_type": "topic",
                 "sort": "title",
@@ -5499,9 +4780,7 @@
               {
                 "handle": "faq",
                 "kind": "list",
-                "label": {
-                  "en": "Questions"
-                },
+                "label": "Questions",
                 "from": "/_data",
                 "content_type": "faq-item",
                 "sort": "title",
@@ -5515,9 +4794,7 @@
               {
                 "handle": "navigation",
                 "kind": "single",
-                "label": {
-                  "en": "Navigation"
-                },
+                "label": "Navigation",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -5528,9 +4805,7 @@
               {
                 "handle": "footer",
                 "kind": "single",
-                "label": {
-                  "en": "Footer"
-                },
+                "label": "Footer",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -5541,9 +4816,7 @@
               {
                 "handle": "settings",
                 "kind": "single",
-                "label": {
-                  "en": "Settings"
-                },
+                "label": "Settings",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -5559,16 +4832,12 @@
         "site_group": "south",
         "sections": [
           {
-            "heading": {
-              "en": "Pages"
-            },
+            "heading": "Pages",
             "panels": [
               {
                 "handle": "pages",
                 "kind": "tree",
-                "label": {
-                  "en": "Pages"
-                },
+                "label": "Pages",
                 "from": "/",
                 "content_type": null,
                 "sort": null,
@@ -5586,16 +4855,12 @@
             ]
           },
           {
-            "heading": {
-              "en": "Content"
-            },
+            "heading": "Content",
             "panels": [
               {
                 "handle": "news",
                 "kind": "list",
-                "label": {
-                  "en": "News"
-                },
+                "label": "News",
                 "from": "/news",
                 "content_type": "news-article",
                 "sort": "-published_at",
@@ -5609,9 +4874,7 @@
               {
                 "handle": "products",
                 "kind": "tree",
-                "label": {
-                  "en": "Products"
-                },
+                "label": "Products",
                 "from": "/products",
                 "content_type": null,
                 "sort": null,
@@ -5622,9 +4885,7 @@
               {
                 "handle": "locations",
                 "kind": "list",
-                "label": {
-                  "en": "Locations"
-                },
+                "label": "Locations",
                 "from": "/locations",
                 "content_type": "location",
                 "sort": "title",
@@ -5638,9 +4899,7 @@
               {
                 "handle": "events",
                 "kind": "list",
-                "label": {
-                  "en": "Events"
-                },
+                "label": "Events",
                 "from": "/events",
                 "content_type": "event",
                 "sort": "starts_at",
@@ -5654,9 +4913,7 @@
               {
                 "handle": "vacancies",
                 "kind": "list",
-                "label": {
-                  "en": "Vacancies"
-                },
+                "label": "Vacancies",
                 "from": "/jobs",
                 "content_type": "vacancy",
                 "sort": "title",
@@ -5670,9 +4927,7 @@
               {
                 "handle": "stories",
                 "kind": "list",
-                "label": {
-                  "en": "Stories"
-                },
+                "label": "Stories",
                 "from": "/stories",
                 "content_type": "story",
                 "sort": "title",
@@ -5686,16 +4941,12 @@
             ]
           },
           {
-            "heading": {
-              "en": "Data"
-            },
+            "heading": "Data",
             "panels": [
               {
                 "handle": "authors",
                 "kind": "list",
-                "label": {
-                  "en": "Authors"
-                },
+                "label": "Authors",
                 "from": "/_data",
                 "content_type": "author",
                 "sort": "title",
@@ -5709,9 +4960,7 @@
               {
                 "handle": "topics",
                 "kind": "list",
-                "label": {
-                  "en": "Topics"
-                },
+                "label": "Topics",
                 "from": "/_data",
                 "content_type": "topic",
                 "sort": "title",
@@ -5725,9 +4974,7 @@
               {
                 "handle": "faq",
                 "kind": "list",
-                "label": {
-                  "en": "Questions"
-                },
+                "label": "Questions",
                 "from": "/_data",
                 "content_type": "faq-item",
                 "sort": "title",
@@ -5741,9 +4988,7 @@
               {
                 "handle": "navigation",
                 "kind": "single",
-                "label": {
-                  "en": "Navigation"
-                },
+                "label": "Navigation",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -5754,9 +4999,7 @@
               {
                 "handle": "footer",
                 "kind": "single",
-                "label": {
-                  "en": "Footer"
-                },
+                "label": "Footer",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -5767,9 +5010,7 @@
               {
                 "handle": "settings",
                 "kind": "single",
-                "label": {
-                  "en": "Settings"
-                },
+                "label": "Settings",
                 "from": null,
                 "content_type": null,
                 "sort": null,

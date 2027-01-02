@@ -7,7 +7,7 @@ pub struct Book {
     #[field(title, required)]
     pub name: String,
     #[field(width = "half")]
-    #[help(en = "Shown on the cover.", nl = "Staat op de omslag.")]
+    #[help("Shown on the cover.")]
     pub subtitle: String,
 }
 

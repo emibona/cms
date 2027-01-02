@@ -97,23 +97,16 @@ async fn ac_ares_05_a_misspelled_member_or_input_stops_the_boot() {
 }
 
 #[laravel::test]
-async fn ac_ares_06_names_rich_text_and_texts_without_dutch_stop_the_boot() {
+async fn ac_ares_06_names_and_rich_text_stop_the_boot() {
     let name = boot_failure::<BrokenWith<{ broken::BAD_NAME }>>().await;
     let duplicate = boot_failure::<BrokenWith<{ broken::DUPLICATE }>>().await;
     let rich_text = boot_failure::<BrokenWith<{ broken::RICH_TEXT }>>().await;
-    let header = boot_failure::<BrokenWith<{ broken::HEADER_WITHOUT_NL }>>().await;
-    let capability = boot_failure::<BrokenWith<{ broken::CAPABILITY_WITHOUT_NL }>>().await;
 
     assert_contains(&name, "invalid resource name");
     assert_contains(&duplicate, "duplicate resource");
     assert_contains(
         &rich_text,
         "field type rich-text is not allowed in a resource form",
-    );
-    assert_contains(&header, "resource broken.items: missing nl text \"Name\"");
-    assert_contains(
-        &capability,
-        "extension broken: missing nl text \"View items\"",
     );
 }
 

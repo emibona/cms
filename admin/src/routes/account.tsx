@@ -6,7 +6,7 @@ import { ScreenHeading } from "../app/ScreenHeading";
 import { useData } from "../data/context";
 import { AdminError, actionErrorEffect, retryAfterSeconds } from "../data/errors";
 import { useSession, useSessionStore } from "../data/session";
-import { setLanguage, t, tEnum, type Language } from "../i18n";
+import { languageName, offeredLanguages, setLanguage, t, tEnum, type Language } from "../i18n";
 import { Part } from "../resource/nodes/Part";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -16,7 +16,6 @@ import { PasswordInput, TextInput } from "../ui/TextInput";
 import { applyTheme, type ThemeSetting } from "../ui/theme";
 import { useToasts, type Toasts } from "../ui/Toast";
 
-const LANGUAGES: readonly Language[] = ["en", "nl"];
 const THEMES: readonly ThemeSetting[] = ["system", "light", "dark"];
 const THEME_ICONS: Readonly<Record<ThemeSetting, LucideIcon>> = {
   system: Monitor,
@@ -181,7 +180,7 @@ export default function View() {
             label={t("account.language")}
             icon={Globe}
             value={language}
-            options={LANGUAGES.map((value) => ({ value, label: tEnum("language", value) }))}
+            options={offeredLanguages().map((value) => ({ value, label: languageName(value) }))}
             onValueChange={(next) => {
               if (next !== language) void chooseLanguage(next);
             }}

@@ -13,8 +13,9 @@ import { DescriptionContext } from "../data/resources";
 import type { ScreenRequest } from "../data/screens";
 import { SessionContext, createSessionStore, type SessionData } from "../data/session";
 import { createVersionWatcher, VersionContext } from "../data/version";
-import { loadLocale, setLanguage, setMessages } from "../i18n";
+import { setLanguage, setMessages } from "../i18n";
 import english from "../i18n/locales/en.json";
+import dutchTexts from "../i18n/locales/nl.json";
 import extensionSnapshot from "../../tests/fixtures/resources.gen.ext.json";
 import { createDataStub, type Answer } from "../../tests/stubs/data";
 import { FormProviders } from "../../tests/stubs/providers";
@@ -331,7 +332,8 @@ test("AC-ASLOT-06 a card shows its first rows, the count and the header controls
 });
 
 test("AC-AEXT-10 a language switch reads the descriptions again and reloads a resource screen", async () => {
-  await loadLocale("en");
+  setMessages("nl", dutchTexts);
+  setMessages("en", english);
   const dutch = structuredClone(extensionSnapshot) as unknown as ResourceDescription;
   const variants = dutch.resources.find((entry) => entry.handle === "shop.variants");
   if (variants === undefined) throw new Error("no shop.variants");

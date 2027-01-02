@@ -108,7 +108,8 @@ pub(crate) const TO_ON_UNTYPED_REL_ONLY: &str = "`to(...)` is only allowed on `R
 
 pub(crate) const MIN_ABOVE_MAX: &str = "`min` must not be greater than `max`";
 
-pub(crate) const LABEL_PAIRS: &str = r#"labels take language = "text" pairs"#;
+pub(crate) const LABEL_TEXT: &str =
+    r#"a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json"#;
 
 pub(crate) const PREVIEW_PATH: &str = "a preview target is a path that starts with /, has no empty segment, does not end with / unless it is /, and has no whitespace, ? or #";
 

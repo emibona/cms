@@ -4,7 +4,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { useSchema, type SchemaDescription } from "../data/schema";
 import { schemaPathLabels } from "../form/validation/labels";
-import { t, type Language } from "../i18n";
+import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { Link } from "../ui/Link";
 import { typeIcon } from "./navIcons";
@@ -35,10 +35,9 @@ export function usageLabel(
   schema: SchemaDescription | null,
   contentType: string,
   schemaPath: string,
-  language: Language,
 ): string {
   if (schema === null) return schemaPath;
-  return schemaPathLabels(schemaPath, schema, contentType, language).join(" › ");
+  return schemaPathLabels(schemaPath, schema, contentType).join(" › ");
 }
 
 /**

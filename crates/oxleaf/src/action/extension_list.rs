@@ -3,8 +3,6 @@
 //! holds no record. Listing an extension grants nothing; every action and read it lists is still
 //! authorized on its own when called.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 use super::{Error, Permission, Read, ReadCx, ReadMeta};
@@ -29,8 +27,8 @@ pub struct ExtensionListView {
 pub struct ExtensionView {
     /// The namespace that prefixes every key the extension registers: `"shop"`.
     pub namespace: String,
-    /// The extension's label: one member per language, `{ "en": …, "nl": … }`.
-    pub label: BTreeMap<String, String>,
+    /// The extension's label: its source text.
+    pub label: String,
     /// The extension's crate version.
     pub version: String,
     /// Its actions, sorted by wire name.
@@ -188,11 +186,7 @@ impl Read for ExtensionList {
                 capabilities.sort_by(|a, b| a.key.cmp(&b.key));
                 ExtensionView {
                     namespace: ns.to_owned(),
-                    label: extension
-                        .label
-                        .languages()
-                        .map(|(language, text)| (language.to_owned(), text.to_owned()))
-                        .collect(),
+                    label: extension.label.to_owned(),
                     version: extension.version.to_owned(),
                     actions,
                     reads,

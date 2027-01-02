@@ -311,7 +311,7 @@ impl Plan<'_> {
         let plural_label = if plural == format!("{label}s") {
             String::new()
         } else {
-            format!("#[label_plural(en = \"{plural}\")]\n")
+            format!("#[label_plural(\"{plural}\")]\n")
         };
         let declaration = match kind {
             Kind::ContentType if standalone => format!(
@@ -319,13 +319,13 @@ impl Plan<'_> {
             ),
             Kind::ContentType if modular => format!(
                 r#"#[derive(ContentType)]
-{plural_label}#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+{plural_label}#[tabs(content = "Content", seo = "SEO")]
 pub struct {name} {{
     #[field(required, max = 120)]
-    #[label(en = "Title", nl = "Titel")]
+    #[label("Title")]
     pub title: String,
     #[field(max = 80)]
-    #[label(en = "Blocks", nl = "Blokken")]
+    #[label("Blocks")]
     pub blocks: Blocks<super::PageBlock>,
     #[field(tab = "seo")]
     pub seo: Seo,
@@ -992,7 +992,7 @@ mod tests {
                 assert!(map.contains("\"event-summary\": EventSummary"), "{map}");
                 let model = read(root, "src/oxleaf.rs").unwrap().unwrap();
                 assert!(
-                    model.contains("#[label_plural(en = \"Event summaries\")]"),
+                    model.contains("#[label_plural(\"Event summaries\")]"),
                     "{model}"
                 );
             }

@@ -6,15 +6,12 @@
 use proc_macro2::Span;
 use quote::ToTokens;
 use syn::meta::ParseNestedMeta;
+use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::{Attribute, Expr, ExprLit, Ident, Lit, LitInt, LitStr, Meta, Path, Token};
 
 use crate::message;
-
-/// `(language, text)` pairs of a `#[label]`, `#[label_plural]`, `#[help]`, a tab or a picker
-/// group, in declaration order.
-pub(crate) type Pairs = Vec<(String, String)>;
 
 /// The error for a key an attribute does not take.
 fn unknown(meta: &ParseNestedMeta<'_>) -> syn::Error {
@@ -54,28 +51,16 @@ fn boolean(meta: &ParseNestedMeta<'_>) -> syn::Result<bool> {
     }
 }
 
-/// The `language = "text"` pairs inside a meta item's parentheses.
-fn nested_pairs(meta: &ParseNestedMeta<'_>) -> syn::Result<Pairs> {
-    let mut pairs = Pairs::new();
-    meta.parse_nested_meta(|pair| {
-        pairs.push(language_pair(&pair)?);
-        Ok(())
-    })?;
-    Ok(pairs)
-}
-
-/// One `language = "text"` pair.
+/// The one text of a label.
 ///
 /// A site's own `macro_rules!` that forwards a `$text:literal` or `$text:expr` fragment hands the
 /// value over inside an invisible group, one per macro it went through; the string literal inside
 /// any number of them is the text. Anything else, forwarded or not, is the same error.
-fn language_pair(pair: &ParseNestedMeta<'_>) -> syn::Result<(String, String)> {
-    let language = key(pair);
-    let is_language = language.len() == 2 && language.bytes().all(|byte| byte.is_ascii_lowercase());
-    if !is_language || !pair.input.peek(Token![=]) {
-        return Err(pair.error(message::LABEL_PAIRS));
-    }
-    let mut value: Expr = pair.value()?.parse()?;
+fn label_text(input: ParseStream<'_>) -> syn::Result<LitStr> {
+    let start = input.span();
+    let Ok(mut value) = input.parse::<Expr>() else {
+        return Err(syn::Error::new(start, message::LABEL_TEXT));
+    };
     while let Expr::Group(group) = value {
         value = *group.expr;
     }
@@ -83,38 +68,39 @@ fn language_pair(pair: &ParseNestedMeta<'_>) -> syn::Result<(String, String)> {
         Expr::Lit(ExprLit {
             lit: Lit::Str(text),
             ..
-        }) => Ok((language, text.value())),
-        other => Err(syn::Error::new(other.span(), message::LABEL_PAIRS)),
+        }) => Ok(text),
+        other => Err(syn::Error::new(other.span(), message::LABEL_TEXT)),
     }
 }
 
-/// The pairs of a `#[label(...)]`, `#[label_plural(...)]` or `#[help(...)]` attribute.
-pub(crate) fn pairs(attribute: &Attribute) -> syn::Result<Pairs> {
+/// The text of a `#[label("...")]`, `#[label_plural("...")]` or `#[help("...")]` attribute.
+fn attribute_text(attribute: &Attribute) -> syn::Result<String> {
     if !matches!(attribute.meta, Meta::List(_)) {
         return Err(syn::Error::new(
             attribute.path().span(),
-            message::LABEL_PAIRS,
+            message::LABEL_TEXT,
         ));
     }
-    let mut pairs = Pairs::new();
-    attribute.parse_nested_meta(|pair| {
-        pairs.push(language_pair(&pair)?);
-        Ok(())
-    })?;
-    Ok(pairs)
+    attribute.parse_args_with(|input: ParseStream<'_>| {
+        let text = label_text(input)?;
+        if input.is_empty() {
+            Ok(text.value())
+        } else {
+            Err(input.error(message::LABEL_TEXT))
+        }
+    })
 }
 
 /// The labels every container and field may carry.
 #[derive(Default)]
 pub(crate) struct Labels {
-    pub(crate) label: Option<Pairs>,
-    pub(crate) label_plural: Option<Pairs>,
-    pub(crate) help: Option<Pairs>,
+    pub(crate) label: Option<String>,
+    pub(crate) label_plural: Option<String>,
+    pub(crate) help: Option<String>,
 }
 
 impl Labels {
-    /// Reads `#[label]`, `#[label_plural]` and `#[help]` from attributes; later ones add to
-    /// earlier ones.
+    /// Reads `#[label]`, `#[label_plural]` and `#[help]` from attributes, each at most once.
     pub(crate) fn parse(attributes: &[Attribute]) -> syn::Result<Labels> {
         let mut labels = Labels::default();
         for attribute in attributes {
@@ -127,8 +113,12 @@ impl Labels {
             } else {
                 continue;
             };
-            slot.get_or_insert_with(Pairs::new)
-                .extend(pairs(attribute)?);
+            if slot.replace(attribute_text(attribute)?).is_some() {
+                return Err(syn::Error::new(
+                    attribute.path().span(),
+                    message::LABEL_TEXT,
+                ));
+            }
         }
         Ok(labels)
     }
@@ -137,24 +127,24 @@ impl Labels {
 /// A handle or picker identifier with its label: a tab of `#[tabs]` or a group of `#[picker]`.
 pub(crate) struct Named {
     pub(crate) ident: Ident,
-    pub(crate) pairs: Pairs,
+    pub(crate) label: Option<String>,
 }
 
-/// The items of `#[tabs(a(en = "..."), b)]` or `#[picker(a(en = "..."), b)]` on a container.
+/// The items of `#[tabs(a = "...", b)]` or `#[picker(a = "...", b)]` on a container.
 pub(crate) fn named_list(attribute: &Attribute) -> syn::Result<Vec<Named>> {
     let mut items = Vec::new();
     attribute.parse_nested_meta(|meta| {
         let Some(ident) = meta.path.get_ident().cloned() else {
             return Err(meta.error("expected an identifier"));
         };
-        let pairs = if meta.input.peek(syn::token::Paren) {
-            nested_pairs(&meta)?
-        } else if meta.input.peek(Token![=]) {
-            return Err(meta.error(message::LABEL_PAIRS));
+        let label = if meta.input.peek(Token![=]) {
+            Some(label_text(meta.value()?)?.value())
+        } else if meta.input.peek(syn::token::Paren) {
+            return Err(syn::Error::new(ident.span(), message::LABEL_TEXT));
         } else {
-            Pairs::new()
+            None
         };
-        items.push(Named { ident, pairs });
+        items.push(Named { ident, label });
         Ok(())
     })?;
     Ok(items)

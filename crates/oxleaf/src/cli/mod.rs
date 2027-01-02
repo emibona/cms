@@ -33,6 +33,7 @@ mod deploy;
 #[cfg(feature = "testing")]
 mod fixture;
 mod generated;
+mod lang;
 mod make;
 mod output;
 mod schema;
@@ -123,6 +124,7 @@ pub(crate) fn register(
     commands.add::<assets::AssetsTransforms>();
     commands.add::<storage::IndexRebuild>();
     commands.add::<storage::StorageStats>();
+    commands.add::<lang::LangCheck>();
     commands.add::<strings::StringsCheck>();
     commands.add::<strings::StringsExtract>();
     commands.add::<content::ContentMigrate>();

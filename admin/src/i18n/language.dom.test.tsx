@@ -2,15 +2,18 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createDataStub } from "../../tests/stubs/data";
 import { FormProviders } from "../../tests/stubs/providers";
-import { leafForm } from "../../tests/ux";
+import { dutchSchema, leafForm } from "../../tests/ux";
 import { App } from "../app/App";
 import { loadChrome } from "../app/chromeLoader";
 import { createAppRouter, createQueryClient } from "../app/router";
 import type { ViewComponent } from "../app/views";
 import { createSessionStore } from "../data/session";
 import { createVersionWatcher } from "../data/version";
+import type { LeafForm } from "../form/model";
 import { LeafFormView } from "../form/LeafFormView";
-import { loadLocale, localeImporters, setLanguage, t } from "./index";
+import { currentLanguage, setLanguage, setLanguages, setMessages, t } from "./index";
+import english from "./locales/en.json";
+import dutch from "./locales/nl.json";
 
 beforeAll(async () => {
   // The document's boot loads the signed-in chrome before its first render; so do these tests.
@@ -27,68 +30,114 @@ afterEach(() => {
  */
 const Assets: ViewComponent = () => <p>{t("nav.assets")}</p>;
 
-test("AC-AI18N-12 a language switch loads the other bundle once and renders again without a reload", async () => {
-  const en = vi.spyOn(localeImporters, "en");
-  const nl = vi.spyOn(localeImporters, "nl");
-  // A reload would start a fresh window without this marker.
-  const marker = Symbol("no reload");
-  (window as unknown as Record<string, unknown>)["oxleafNoReload"] = marker;
+test("AC-LANG-22 a switch loads the texts of a language once and reads the descriptions in it", async () => {
+  const files: Readonly<Record<string, unknown>> = {
+    "/admin/texts/en-1.json": english,
+    "/admin/texts/nl-1.json": dutch,
+  };
+  const fetched = vi
+    .spyOn(window, "fetch")
+    .mockImplementation((url) => Promise.resolve(Response.json(files[url as string])));
+  const location = { assign: vi.fn(), reload: vi.fn() };
 
-  await loadLocale("en");
+  setLanguages([
+    { tag: "en", texts: "/admin/texts/en-1.json" },
+    { tag: "nl", texts: "/admin/texts/nl-1.json" },
+  ]);
+  await setLanguage("en");
   const { router, adapter } = createAppRouter({
     queryClient: createQueryClient(),
     fetchScreen: () => new Promise(() => {}),
     watcher: createVersionWatcher("a.b"),
-    location: { assign: vi.fn(), reload: vi.fn() },
+    location,
     initial: { screen: "auth.login", view: "test.assets", params: {}, query: {}, props: {} },
   });
   router.history.replace("/admin/login");
+  const data = createDataStub();
   render(
     <App
       router={router}
       adapter={adapter}
       loadView={() => Promise.resolve(Assets)}
-      data={createDataStub()}
+      data={data}
       session={createSessionStore(null)}
     />,
   );
   expect(await screen.findByText("Assets")).toBeDefined();
-  expect(en).toHaveBeenCalledTimes(1);
-  expect(nl).not.toHaveBeenCalled();
 
   await act(async () => {
     await setLanguage("nl");
   });
-
-  expect(nl).toHaveBeenCalledTimes(1);
-  expect(en).toHaveBeenCalledTimes(1);
   expect(document.documentElement.lang).toBe("nl");
   expect(t("leaf.save")).toBe("Opslaan");
   expect(await screen.findByText("Bestanden")).toBeDefined();
   expect(screen.queryByText("Assets")).toBeNull();
-  expect((window as unknown as Record<string, unknown>)["oxleafNoReload"]).toBe(marker);
-});
-
-test("a language switch reaches the fields behind the memo boundaries of a leaf form", async () => {
-  await setLanguage("en");
-  const form = leafForm("leaf.helloOxleaf@demo-en");
-  render(
-    <FormProviders>
-      <LeafFormView
-        form={form}
-        title="Form"
-        readOnly={false}
-        editShared
-        groupName="Oxleaf Demo"
-        leaf={form.leaf}
-      />
-    </FormProviders>,
-  );
-  expect(await screen.findByRole("textbox", { name: "Title" })).toBeDefined();
 
   await act(async () => {
-    await setLanguage("nl");
+    await setLanguage("en");
   });
+  expect(document.documentElement.lang).toBe("en");
+  expect(await screen.findByText("Assets")).toBeDefined();
+
+  expect(fetched.mock.calls.map(([url]) => url)).toEqual(Object.keys(files));
+  expect(
+    data.calls.filter((call) => call.name === "schema_describe").map((call) => call.input),
+  ).toEqual([{ language: "nl" }, { language: "en" }]);
+  expect(location.assign).not.toHaveBeenCalled();
+  expect(location.reload).not.toHaveBeenCalled();
+  fetched.mockRestore();
+});
+
+test("the last of two quick switches wins, also when its texts arrive first", async () => {
+  const arrive = new Map<string, () => void>();
+  const fetched = vi.spyOn(window, "fetch").mockImplementation(
+    (url) =>
+      new Promise((resolve) => {
+        arrive.set(url as string, () => {
+          resolve(Response.json(english));
+        });
+      }),
+  );
+  setLanguages([
+    { tag: "fr", texts: "/fr.json" },
+    { tag: "pl", texts: "/pl.json" },
+  ]);
+
+  const first = setLanguage("fr");
+  const last = setLanguage("pl");
+  arrive.get("/pl.json")?.();
+  await last;
+  arrive.get("/fr.json")?.();
+  await first;
+
+  expect(currentLanguage()).toBe("pl");
+  expect(document.documentElement.lang).toBe("pl");
+  fetched.mockRestore();
+});
+
+/** The form of an article over the schema in a language. */
+const view = (form: LeafForm) => (
+  <FormProviders>
+    <LeafFormView
+      form={form}
+      title="Form"
+      readOnly={false}
+      editShared
+      groupName="Oxleaf Demo"
+      leaf={form.leaf}
+    />
+  </FormProviders>
+);
+
+test("the fields of a leaf form follow the schema in another language", async () => {
+  setMessages("en", english);
+  const { rerender } = render(view(leafForm("leaf.helloOxleaf@demo-en")));
+  expect(await screen.findByRole("textbox", { name: "Title" })).toBeDefined();
+
+  act(() => {
+    setMessages("nl", dutch);
+  });
+  rerender(view(leafForm("leaf.helloOxleaf@demo-en", { schema: dutchSchema })));
 
   expect(await screen.findByRole("textbox", { name: "Titel" })).toBeDefined();
   expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();

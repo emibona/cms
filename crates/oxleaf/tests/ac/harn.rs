@@ -1565,7 +1565,7 @@ fn invite_new() -> oxleaf::auth::InviteUser {
     oxleaf::auth::InviteUser {
         name: "New Person".to_owned(),
         email: "new@oxleaf.test".to_owned(),
-        admin_language: oxleaf::auth::AdminLanguage::En,
+        admin_language: None,
         assignments: vec![oxleaf::auth::AssignmentInput {
             role: "editor".to_owned(),
             scope: oxleaf::auth::Scope::SiteGroup("demo".to_owned()),

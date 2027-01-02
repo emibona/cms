@@ -13,7 +13,7 @@ import { DataContext } from "../data/context";
 import { DescriptionContext, plain } from "../data/resources";
 import { panelSections, useSchema, type SitePlace } from "../data/schema";
 import { useSession, useSessionStore } from "../data/session";
-import { pickLabel, t, useLanguage } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery, WIDE } from "../lib/media";
 import { UI_STATE_DEBOUNCE_MS } from "../lib/timing";
 import { BrandMark } from "../ui/BrandLogo";
@@ -314,7 +314,7 @@ export function Sidebar({ open, onOpenChange, menuButton }: SidebarProps) {
   const store = useSessionStore();
   const schema = useSchema();
   const data = useContext(DataContext);
-  const language = useLanguage();
+  useLanguage();
   const place = useCurrentSite();
   const screen = useAdminRouter().useScreen();
   const { nav, resources } = useContext(DescriptionContext);
@@ -387,7 +387,7 @@ export function Sidebar({ open, onOpenChange, menuButton }: SidebarProps) {
     const currentPanel = screen.screen === "panel" ? screen.params["panel"] : undefined;
     const sections = panelSections(schema, place.group.handle)
       .map((section) => ({
-        heading: pickLabel(section.heading, language),
+        heading: section.heading,
         panels: section.panels.filter((panel) => viewable.has(panel.handle)),
       }))
       .filter((section) => section.panels.length > 0);
@@ -447,7 +447,7 @@ export function Sidebar({ open, onOpenChange, menuButton }: SidebarProps) {
                         : undefined
                   }
                 >
-                  {pickLabel(panel.label, language)}
+                  {panel.label}
                 </NavLink>
               ))}
             </Group>

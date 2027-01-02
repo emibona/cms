@@ -12,7 +12,7 @@ import { EMPTY_DESCRIPTION } from "../../data/resources";
 import type { ScreenRequest } from "../../data/screens";
 import { createSessionStore } from "../../data/session";
 import { createVersionWatcher } from "../../data/version";
-import { loadLocale } from "../../i18n";
+import { setMessages } from "../../i18n";
 import english from "../../i18n/locales/en.json";
 import resourcesSnapshot from "../../../tests/fixtures/resources.gen.json";
 import { createDataStub } from "../../../tests/stubs/data";
@@ -39,7 +39,7 @@ const ROWS = {
 };
 
 beforeAll(async () => {
-  await loadLocale("en");
+  setMessages("en", english);
   // The document's boot loads the signed-in chrome before its first render; so do these tests.
   await loadChrome();
 });

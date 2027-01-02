@@ -1,12 +1,8 @@
-// Dates, numbers and sizes in the admin language: `en` formats as `en-GB`, `nl` as `nl-NL`. Every
-// function takes an optional time zone; without one the browser's zone is used. No component calls
+// Dates, numbers and sizes in the admin language, whose tag is the `Intl` locale; plain `en` stands for
+// `en-GB`. Every function takes an optional time zone; without one the browser's zone is used. No component calls
 // `Intl` or `toLocaleString` itself.
 
-import { currentLanguage } from "./index";
-
-function locale(): string {
-  return currentLanguage() === "nl" ? "nl-NL" : "en-GB";
-}
+import { locale, t } from "./index";
 
 function dateTime(options: Intl.DateTimeFormatOptions, tz?: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(
@@ -84,12 +80,12 @@ const MB = KB * KB;
 
 /** Below 1 MB in whole KB ("412 KB"); from 1 MB in MB with one decimal ("1.2 MB" / "1,2 MB"). */
 export function formatFileSize(bytes: number): string {
-  if (bytes < MB) return `${formatNumber(Math.round(bytes / KB))} KB`;
+  if (bytes < MB) return t("format.kb", { n: formatNumber(Math.round(bytes / KB)) });
   const megabytes = new Intl.NumberFormat(locale(), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(bytes / MB);
-  return `${megabytes} MB`;
+  return t("format.mb", { n: megabytes });
 }
 
 /** "2400 × 1600". */

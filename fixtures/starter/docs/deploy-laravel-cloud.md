@@ -130,3 +130,4 @@ Add each site's domain, and the admin's own domain, in Cloud, and set that site'
 5. Let the environment sleep, then wake it: the first request succeeds.
 6. Try an upload near your configured size limit. Verify the app, proxy and storage all accept it. A 45.8 MiB image worked on Flex 512 MiB in a test deployment.
 7. Leave the site idle over an hour boundary. Check the sleep metrics, then open a page and verify that scheduled changes and overdue cleanup took effect. The scheduler may have missed all three minutes during sleep.
+8. Open the admin in a language other than English: the names of your fields and panels are translated. If the log has the line `no lang/ file for the admin language`, the deploy did not bring the `lang/` directory along.

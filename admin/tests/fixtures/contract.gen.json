@@ -4,11 +4,7 @@
       "input": {
         "$defs": {
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "Theme": {
@@ -4905,11 +4901,7 @@
       "input": {
         "$defs": {
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "AssignmentInput": {
@@ -4985,8 +4977,7 @@
         "properties": {
           "admin_language": {
             "$ref": "#/$defs/AdminLanguage",
-            "default": "en",
-            "description": "The language of the admin and of the invitation mail."
+            "description": "The language of the admin and of the invitation mail: one the admin offers, the first one\nwhen it is left out."
           },
           "assignments": {
             "description": "The role assignments: at least one.",
@@ -5086,11 +5077,7 @@
       "input": {
         "$defs": {
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "AssignmentInput": {
@@ -5228,10 +5215,6 @@
       "token",
       "system",
       "extension"
-    ],
-    "admin_language": [
-      "en",
-      "nl"
     ],
     "asset_type": [
       "image",
@@ -5391,6 +5374,7 @@
   },
   "message_keys": [
     "account.currentPasswordWrong",
+    "account.languageUnknown",
     "asset.filename.exists",
     "asset.filename.extension",
     "asset.filename.invalid",
@@ -7428,11 +7412,8 @@
                 "type": "array"
               },
               "label": {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "description": "The extension's label: one member per language, `{ \"en\": …, \"nl\": … }`.",
-                "type": "object"
+                "description": "The extension's label: its source text.",
+                "type": "string"
               },
               "messages": {
                 "description": "Its message keys, sorted.",
@@ -10727,10 +10708,21 @@
     },
     "schema_describe": {
       "input": {
+        "$defs": {
+          "AdminLanguage": {
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
+            "type": "string"
+          }
+        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "description": "Returns the content model with every content type and its fields, and the site groups, sites and panels you may work on, with the leaf actions and capabilities you hold on each site. Call it first.",
-        "properties": {},
+        "properties": {
+          "language": {
+            "$ref": "#/$defs/AdminLanguage",
+            "description": "The language of the labels: one the admin offers. Without it they are the source texts."
+          }
+        },
         "required": [],
         "title": "SchemaDescribe",
         "type": "object"
@@ -11102,11 +11094,7 @@
             "type": "object"
           },
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "Capability": {
@@ -12251,11 +12239,7 @@
             "type": "object"
           },
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "InvitationInfo": {
@@ -12475,11 +12459,7 @@
       "output": {
         "$defs": {
           "AdminLanguage": {
-            "description": "The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.",
-            "enum": [
-              "en",
-              "nl"
-            ],
+            "description": "A language the admin offers, as a BCP 47 tag such as en or pt-BR.",
             "type": "string"
           },
           "RoleAssignment": {

@@ -550,9 +550,9 @@ test("AC-A11Y-01 row 23: rows 4 and 6 as tess in Dutch", { tag: "@a11y" }, async
   const tabs = page.getByRole("tablist").getByRole("tab");
   await scan(page, "Hallo Oxleaf, Content tab, as tess");
   await tabs.nth(1).click();
-  await expect(page.getByLabel("Meta title")).toBeVisible();
+  await expect(page.getByLabel("Metatitel")).toBeVisible();
   await scan(page, "Hallo Oxleaf, SEO tab, as tess");
-  await page.getByLabel("Meta title").fill("a".repeat(61));
+  await page.getByLabel("Metatitel").fill("a".repeat(61));
   await tabs.nth(0).click();
   await page.keyboard.press("ControlOrMeta+S");
   await expect(

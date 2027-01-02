@@ -28,7 +28,6 @@ use oxleaf::{Error, ErrorKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::action_lab_ext::both;
 use super::mini_note;
 
 /// `gate.reports.view`: install-wide, carried by a token with `view`.
@@ -66,42 +65,36 @@ impl<const V: u8> Extension for GateWith<V> {
     const NAMESPACE: &'static str = "gate";
     const VERSION: &'static str = "0.1.0";
 
-    fn label() -> Label {
-        both("Gate")
+    fn label() -> &'static str {
+        "Gate"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
         ext.table("gate_reports")
-            .capability(REPORTS_VIEW, both("View reports"))
-            .capability(REPORTS_MANAGE, both("Manage reports"))
-            .capability(PAGES_PUBLISH, both("Publish pages"))
-            .capability(SECRETS, both("See secrets"));
+            .capability(REPORTS_VIEW, "View reports")
+            .capability(REPORTS_MANAGE, "Manage reports")
+            .capability(PAGES_PUBLISH, "Publish pages")
+            .capability(SECRETS, "See secrets");
         match V {
             GATE_CAPABILITY_WITHOUT_NAMESPACE => {
-                ext.capability(
-                    ExtensionCapability::install("reports.view"),
-                    both("Reports"),
-                );
+                ext.capability(ExtensionCapability::install("reports.view"), "Reports");
             }
             GATE_CAPABILITY_UPPER_CASE => {
-                ext.capability(
-                    ExtensionCapability::install("gate.Reports"),
-                    both("Reports"),
-                );
+                ext.capability(ExtensionCapability::install("gate.Reports"), "Reports");
             }
             _ => {}
         }
-        ext.audit_code("gate.report_filed", both("Filed report"));
+        ext.audit_code("gate.report_filed", "Filed report");
         if V == GATE_AUDIT_CODE_WITHOUT_NAMESPACE {
-            ext.audit_code("report_filed", both("Filed report"));
+            ext.audit_code("report_filed", "Filed report");
         }
-        ext.target_kind(TargetKind::extension("gate.report"), both("Report"));
+        ext.target_kind(TargetKind::extension("gate.report"), "Report");
         match V {
             GATE_TARGET_KIND_TWICE => {
-                ext.target_kind(TargetKind::extension("gate.report"), both("Report"));
+                ext.target_kind(TargetKind::extension("gate.report"), "Report");
             }
             GATE_TARGET_KIND_UPPER_CASE => {
-                ext.target_kind(TargetKind::extension("gate.Report"), both("Report"));
+                ext.target_kind(TargetKind::extension("gate.Report"), "Report");
             }
             _ => {}
         }

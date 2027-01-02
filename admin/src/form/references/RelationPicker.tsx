@@ -10,7 +10,7 @@ import { ReadFailureAlert } from "../../app/ReadFailureAlert";
 import { useData } from "../../data/context";
 import { contentTypeOf, siteOf, useSchema, type ContentTypeDescription } from "../../data/schema";
 import { useSessionStore } from "../../data/session";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { PICKER_SEARCH_DEBOUNCE_MS } from "../../lib/timing";
 import { Button } from "../../ui/Button";
 import { CheckboxMark } from "../../ui/Checkbox";
@@ -110,7 +110,7 @@ function PickerBody({
   const data = useData();
   const sessionStore = useSessionStore();
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const baseId = useId();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
@@ -242,8 +242,7 @@ function PickerBody({
   };
 
   const rows = page?.rows ?? [];
-  const createLabel =
-    create === null || create === undefined ? null : pickLabel(create.type.label, language);
+  const createLabel = create === null || create === undefined ? null : create.type.label;
   const only = typeOptions.length === 1 ? typeOptions[0] : undefined;
   const siteName = (schema === null ? null : siteOf(schema, site))?.site.name ?? site;
   /** What stands below a title: its type when several are listed, and its path. */
@@ -251,9 +250,7 @@ function PickerBody({
     if (statusOf(row) === "disabled") return t("relation.notEnabled", { site: siteName });
     const of =
       only !== undefined || schema === null ? null : contentTypeOf(schema, row.content_type);
-    return [of === null ? null : pickLabel(of.label, language), row.path]
-      .filter((part) => part !== null)
-      .join(" ");
+    return [of === null ? null : of.label, row.path].filter((part) => part !== null).join(" ");
   };
 
   return (
@@ -264,7 +261,7 @@ function PickerBody({
           label={
             only === undefined
               ? t("relation.search")
-              : t("relation.searchIn", { plural: pickLabel(only.label_plural, language) })
+              : t("relation.searchIn", { plural: only.label_plural })
           }
           tall
           wide
@@ -288,7 +285,7 @@ function PickerBody({
               { value: "", label: t("relation.allTypes") },
               ...typeOptions.map((candidate) => ({
                 value: candidate.handle,
-                label: pickLabel(candidate.label, language),
+                label: candidate.label,
               })),
             ]}
             onValueChange={(next) => {

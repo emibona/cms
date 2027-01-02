@@ -103,7 +103,7 @@ export default function PublishOnSitesDialog({
   const data = useData();
   const router = useAdminRouter();
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const toasts = useToasts();
   const reasonId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -134,7 +134,6 @@ export default function PublishOnSitesDialog({
                   parseFieldPath(problem.path),
                   schema,
                   read.content_type,
-                  language,
                   read.fields ?? {},
                 );
           return labels.length === 0 ? message : `${labels.join(" › ")}: ${message}`;
@@ -144,7 +143,7 @@ export default function PublishOnSitesDialog({
         return { site: target, state: "failed", failure: readFailure(error) };
       }
     },
-    [data, doc.leaf, schema, language],
+    [data, doc.leaf, schema],
   );
 
   const show = useCallback((loaded: Row) => {

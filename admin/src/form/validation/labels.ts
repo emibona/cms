@@ -8,7 +8,7 @@ import {
   type SchemaDescription,
   stringOption,
 } from "../../data/schema";
-import { pickLabel, t, type Language } from "../../i18n";
+import { t } from "../../i18n";
 import type { FieldPath, Fields } from "../types";
 
 /**
@@ -21,7 +21,6 @@ export function pathLabels(
   path: FieldPath,
   schema: SchemaDescription,
   contentType: string,
-  language: Language,
   fields: Fields,
 ): string[] {
   const labels: string[] = [];
@@ -31,7 +30,7 @@ export function pathLabels(
   for (const segment of path) {
     if ("field" in segment) {
       field = available.find((candidate) => candidate.handle === segment.field) ?? null;
-      labels.push(field === null ? segment.field : pickLabel(field.label, language));
+      labels.push(field === null ? segment.field : field.label);
       value =
         typeof value === "object" && value !== null && !Array.isArray(value)
           ? (value as Record<string, unknown>)[segment.field]
@@ -62,7 +61,7 @@ export function pathLabels(
     }
     const type = (item as Record<string, unknown>)["_type"];
     const block = typeof type === "string" ? blockOf(schema, type) : null;
-    labels.push(block === null ? String(type) : pickLabel(block.label, language));
+    labels.push(block === null ? String(type) : block.label);
     available = block?.fields ?? [];
   }
   return labels;
@@ -78,7 +77,6 @@ export function schemaPathLabels(
   schemaPath: string,
   schema: SchemaDescription,
   contentType: string,
-  language: Language,
 ): string[] {
   const labels: string[] = [];
   let available: readonly FieldDescription[] = contentTypeOf(schema, contentType)?.fields ?? [];
@@ -87,12 +85,12 @@ export function schemaPathLabels(
     if (blocks) {
       blocks = false;
       const block = blockOf(schema, segment);
-      labels.push(block === null ? segment : pickLabel(block.label, language));
+      labels.push(block === null ? segment : block.label);
       available = block?.fields ?? [];
       continue;
     }
     const field = available.find((candidate) => candidate.handle === segment) ?? null;
-    labels.push(field === null ? segment : pickLabel(field.label, language));
+    labels.push(field === null ? segment : field.label);
     if (field?.type === "blocks") blocks = true;
     else if (field?.type === "struct" || field?.type === "list") {
       available = groupOf(schema, stringOption(field, "group"))?.fields ?? [];

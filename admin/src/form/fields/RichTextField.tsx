@@ -1,6 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { Notice } from "../../ui/Notice";
 import { AssetPicker } from "../asset/AssetPicker";
 import { assetSummaryOf } from "../refs";
@@ -35,7 +35,7 @@ export function RichTextField(props: FieldProps) {
   const { value } = useFieldValue(props);
   const control = useControlProps(props);
   const { form } = useFormContext();
-  const language = useLanguage();
+  useLanguage();
   const profile = useMemo(() => profileOf(props.field), [props.field]);
   const { markOrder, schemes } = useMemo(() => richTextCatalog(form.schema), [form.schema]);
   // "Image" opens the asset picker for images; the editor waits for the chosen asset.
@@ -118,7 +118,7 @@ export function RichTextField(props: FieldProps) {
     >
       <RichTextEditor
         id={props.id}
-        label={pickLabel(props.field.label, language)}
+        label={props.field.label}
         describedBy={control["aria-describedby"]}
         invalid={control["aria-invalid"] === true}
         required={control["aria-required"] === true}

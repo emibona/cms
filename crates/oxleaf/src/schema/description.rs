@@ -3,11 +3,10 @@
 
 use serde_json::{Map, Value};
 
-use super::label::Label;
 use super::rich_text::{RichTextCatalog, RichTextProfile};
 
 /// The version of the canonical JSON form: its member `oxleaf_schema`.
-pub(crate) const SCHEMA_VERSION: u64 = 1;
+pub(crate) const SCHEMA_VERSION: u64 = 2;
 
 /// The runtime schema description: built once at boot from the registered content types and the
 /// panels of every site group, immutable afterwards, and shared as `Arc<SchemaDescription>`
@@ -224,9 +223,9 @@ pub struct ContentTypeDef {
     /// The content type's handle, unique among the content types.
     pub handle: String,
     /// The singular name the admin shows for the type.
-    pub label: Label,
+    pub label: String,
     /// The plural name the admin shows for the type.
-    pub label_plural: Label,
+    pub label_plural: String,
     /// The name of the icon the admin shows for the type; `None` when the type declares none.
     pub icon: Option<String>,
     /// Whether a leaf of this type has its own URL on the site. A leaf of a non-routable type lives
@@ -257,8 +256,8 @@ impl ContentTypeDef {
     fn to_value(&self) -> Value {
         object([
             ("handle", Value::from(self.handle.as_str())),
-            ("label", self.label.to_value()),
-            ("label_plural", self.label_plural.to_value()),
+            ("label", Value::from(self.label.as_str())),
+            ("label_plural", Value::from(self.label_plural.as_str())),
             ("icon", optional_string(self.icon.as_deref())),
             ("routable", Value::Bool(self.routable)),
             ("children", strings(&self.children)),
@@ -280,14 +279,14 @@ pub struct TabDef {
     /// The tab's handle, unique within its content type.
     pub handle: String,
     /// The tab's name in the form.
-    pub label: Label,
+    pub label: String,
 }
 
 impl TabDef {
     fn to_value(&self) -> Value {
         object([
             ("handle", Value::from(self.handle.as_str())),
-            ("label", self.label.to_value()),
+            ("label", Value::from(self.label.as_str())),
         ])
     }
 }
@@ -298,11 +297,11 @@ pub struct BlockDef {
     /// The block's handle, unique among the blocks.
     pub handle: String,
     /// The singular name the admin shows for the block.
-    pub label: Label,
+    pub label: String,
     /// The plural name the admin shows for the block.
-    pub label_plural: Label,
+    pub label_plural: String,
     /// The picker's one-line description.
-    pub help: Option<Label>,
+    pub help: Option<String>,
     /// The name of the icon the block picker shows; `None` when the block declares none.
     pub icon: Option<String>,
     /// The block's fields, in declaration order.
@@ -319,9 +318,9 @@ impl BlockDef {
     fn to_value(&self) -> Value {
         object([
             ("handle", Value::from(self.handle.as_str())),
-            ("label", self.label.to_value()),
-            ("label_plural", self.label_plural.to_value()),
-            ("help", optional_label(self.help.as_ref())),
+            ("label", Value::from(self.label.as_str())),
+            ("label_plural", Value::from(self.label_plural.as_str())),
+            ("help", optional_string(self.help.as_deref())),
             ("icon", optional_string(self.icon.as_deref())),
             ("fields", fields(&self.fields)),
         ])
@@ -334,7 +333,7 @@ pub struct GroupDef {
     /// The field group's handle, unique among the field groups.
     pub handle: String,
     /// The field group's name.
-    pub label: Label,
+    pub label: String,
     /// The field group's fields, in declaration order.
     pub fields: Vec<FieldDef>,
 }
@@ -349,7 +348,7 @@ impl GroupDef {
     fn to_value(&self) -> Value {
         object([
             ("handle", Value::from(self.handle.as_str())),
-            ("label", self.label.to_value()),
+            ("label", Value::from(self.label.as_str())),
             ("fields", fields(&self.fields)),
         ])
     }
@@ -363,9 +362,9 @@ pub struct FieldDef {
     /// The field type with its options.
     pub kind: FieldKind,
     /// The field's name in the form.
-    pub label: Label,
+    pub label: String,
     /// The help text the form shows with the field; `None` for none.
-    pub help: Option<Label>,
+    pub help: Option<String>,
     /// Whether the field must not be empty: an empty required field is a publish-tier problem.
     pub required: bool,
     /// Whether the field is `#[shared]`: not translatable, so its value is the same on every site
@@ -395,8 +394,8 @@ impl FieldDef {
         let mut value = object([
             ("handle", Value::from(self.handle.as_str())),
             ("type", Value::from(self.kind.field_type().wire())),
-            ("label", self.label.to_value()),
-            ("help", optional_label(self.help.as_ref())),
+            ("label", Value::from(self.label.as_str())),
+            ("help", optional_string(self.help.as_deref())),
             ("required", Value::Bool(self.required)),
             ("shared", Value::Bool(self.shared)),
         ]);
@@ -825,14 +824,14 @@ pub struct OptionDef {
     /// A type handle.
     pub value: String,
     /// The option's name in the form.
-    pub label: Label,
+    pub label: String,
 }
 
 impl OptionDef {
     fn to_value(&self) -> Value {
         object([
             ("value", Value::from(self.value.as_str())),
-            ("label", self.label.to_value()),
+            ("label", Value::from(self.label.as_str())),
         ])
     }
 }
@@ -843,7 +842,7 @@ pub struct PickerGroup {
     /// The group's handle.
     pub handle: String,
     /// The group's name in the block picker.
-    pub label: Label,
+    pub label: String,
     /// The blocks of the group, in variant order.
     pub blocks: Vec<String>,
 }
@@ -852,7 +851,7 @@ impl PickerGroup {
     fn to_value(&self) -> Value {
         object([
             ("handle", Value::from(self.handle.as_str())),
-            ("label", self.label.to_value()),
+            ("label", Value::from(self.label.as_str())),
             ("blocks", strings(&self.blocks)),
         ])
     }
@@ -1017,7 +1016,7 @@ pub struct PanelDef {
     /// The panel's kind.
     pub kind: PanelKind,
     /// The panel's name in the admin sidebar.
-    pub label: Label,
+    pub label: String,
     /// The name of the panel's icon; `None` when the panel declares none.
     pub icon: Option<String>,
     /// The path literal of a list panel's parent (a leaf's path, or `/_data`) or of a tree panel's
@@ -1045,7 +1044,7 @@ impl PanelDef {
         let mut panel = object([
             ("handle", Value::from(self.handle.as_str())),
             ("kind", Value::from(self.kind.wire())),
-            ("label", self.label.to_value()),
+            ("label", Value::from(self.label.as_str())),
             ("from", optional_string(self.from.as_deref())),
             (
                 "content_type",
@@ -1067,7 +1066,7 @@ impl PanelDef {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct PanelSection {
     /// The sidebar heading.
-    pub heading: Label,
+    pub heading: String,
     /// The panels under the heading, in declaration order.
     pub panels: Vec<PanelDef>,
 }
@@ -1075,7 +1074,7 @@ pub struct PanelSection {
 impl PanelSection {
     fn to_value(&self) -> Value {
         object([
-            ("heading", self.heading.to_value()),
+            ("heading", Value::from(self.heading.as_str())),
             (
                 "panels",
                 Value::Array(self.panels.iter().map(PanelDef::to_value).collect()),
@@ -1105,10 +1104,6 @@ fn strings(values: &[String]) -> Value {
 
 fn optional_string(value: Option<&str>) -> Value {
     value.map_or(Value::Null, Value::from)
-}
-
-fn optional_label(label: Option<&Label>) -> Value {
-    label.map_or(Value::Null, Label::to_value)
 }
 
 fn count(value: Option<u32>) -> Value {

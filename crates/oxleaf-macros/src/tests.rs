@@ -30,7 +30,7 @@ fn field_group(input: DeriveInput) -> String {
 fn valid_declarations_expand() {
     let page: DeriveInput = parse_quote! {
         #[content_type(children(Page, Self), preview = "/", non_routable)]
-        #[tabs(main(en = "Main"), extra_info)]
+        #[tabs(main = "Main", extra_info)]
         struct Page {
             #[field(title, required, max = 120)]
             name: String,
@@ -54,7 +54,7 @@ fn valid_declarations_expand() {
     };
     assert!(expand::options(&tag).is_ok());
     let set: DeriveInput = parse_quote! {
-        #[picker(layout_blocks(en = "Layout"))]
+        #[picker(layout_blocks = "Layout")]
         enum PageBlock {
             #[picker(layout_blocks)]
             Hero(Hero),
@@ -479,8 +479,9 @@ fn ce_22_min_above_max() {
 }
 
 #[test]
-fn ce_23_label_pairs() {
-    let message = r#"labels take language = "text" pairs"#;
+fn ce_23_one_text_per_label() {
+    let message =
+        r#"a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json"#;
     for input in [
         parse_quote!(
             struct Page {
@@ -496,42 +497,55 @@ fn ce_23_label_pairs() {
         ),
         parse_quote!(
             struct Page {
-                #[label(en)]
+                #[label("Title")]
+                #[label("Name")]
                 title: String,
             }
         ),
         parse_quote!(
             struct Page {
-                #[label(en = 1)]
+                #[label(en = "Title", nl = "Titel")]
                 title: String,
             }
         ),
         parse_quote!(
             struct Page {
-                #[label(en = TITLE)]
+                #[label()]
                 title: String,
             }
         ),
         parse_quote!(
             struct Page {
-                #[help(EN = "Help")]
+                #[label(1)]
                 title: String,
             }
         ),
         parse_quote!(
-            #[label_plural(eng = "Pages")]
+            struct Page {
+                #[label(TITLE)]
+                title: String,
+            }
+        ),
+        parse_quote!(
+            struct Page {
+                #[help(en = "Help", nl = "Hulp")]
+                title: String,
+            }
+        ),
+        parse_quote!(
+            #[label_plural("Pages", "Pagina's")]
             struct Page {
                 title: String,
             }
         ),
         parse_quote!(
-            #[tabs(main(english = "Main"))]
+            #[tabs(main(en = "Main"))]
             struct Page {
                 title: String,
             }
         ),
         parse_quote!(
-            #[tabs(main = "Main")]
+            #[tabs(main = MAIN)]
             struct Page {
                 title: String,
             }
@@ -550,36 +564,37 @@ fn forwarded(value: &proc_macro2::TokenStream, depth: usize) -> proc_macro2::Tok
     })
 }
 
-/// The expansions of the five places that take `language = "text"` pairs (`#[label]`,
-/// `#[label_plural]`, `#[help]`, a tab and a picker group), each with `value` as the text of its
-/// one pair.
-fn every_pair_with(value: &proc_macro2::TokenStream) -> Vec<syn::Result<proc_macro2::TokenStream>> {
+/// The expansions of the five places that take a label text (`#[label]`, `#[label_plural]`,
+/// `#[help]`, a tab and a picker group), each with `value` as its text.
+fn every_label_with(
+    value: &proc_macro2::TokenStream,
+) -> Vec<syn::Result<proc_macro2::TokenStream>> {
     let label: DeriveInput = parse_quote!(
         struct Page {
-            #[label(nl = #value)]
+            #[label(#value)]
             title: String,
         }
     );
     let label_plural: DeriveInput = parse_quote!(
-        #[label_plural(nl = #value)]
+        #[label_plural(#value)]
         struct Page {
             title: String,
         }
     );
     let help: DeriveInput = parse_quote!(
         struct Page {
-            #[help(nl = #value)]
+            #[help(#value)]
             title: String,
         }
     );
     let tab: DeriveInput = parse_quote!(
-        #[tabs(main(nl = #value))]
+        #[tabs(main = #value)]
         struct Page {
             title: String,
         }
     );
     let group: DeriveInput = parse_quote!(
-        #[picker(product(nl = #value))]
+        #[picker(product = #value)]
         enum ProductBlock {
             #[picker(product)]
             Teaser(Teaser),
@@ -598,7 +613,7 @@ fn every_pair_with(value: &proc_macro2::TokenStream) -> Vec<syn::Result<proc_mac
 fn ce_23_a_forwarded_string_literal_is_the_text_at_any_depth() {
     for depth in [0, 1, 2, 3] {
         let value = forwarded(&quote::quote!("Titel"), depth);
-        for expansion in every_pair_with(&value) {
+        for expansion in every_label_with(&value) {
             let tokens = expansion
                 .unwrap_or_else(|error| panic!("depth {depth}: {error}"))
                 .to_string();
@@ -609,7 +624,8 @@ fn ce_23_a_forwarded_string_literal_is_the_text_at_any_depth() {
 
 #[test]
 fn ce_23_a_forwarded_value_that_is_not_a_string_literal_is_rejected() {
-    let message = r#"labels take language = "text" pairs"#;
+    let message =
+        r#"a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json"#;
     for value in [
         quote::quote!(1),
         quote::quote!(TITLE),
@@ -618,7 +634,7 @@ fn ce_23_a_forwarded_value_that_is_not_a_string_literal_is_rejected() {
         quote::quote!(-1),
     ] {
         for depth in [1, 2] {
-            for expansion in every_pair_with(&forwarded(&value, depth)) {
+            for expansion in every_label_with(&forwarded(&value, depth)) {
                 assert_eq!(error(expansion), message, "{value} at depth {depth}");
             }
         }

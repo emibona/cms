@@ -100,14 +100,14 @@ test("AC-I18N-04 the error summary and field messages are Dutch for a Dutch user
   await expect(summary).toHaveAccessibleDescription(/Gebruik maximaal 300 tekens\./);
 });
 
-test("AC-I18N-08 a field without a label shows its humanized handle in Dutch too", async ({
+test("AC-I18N-08 the app's own file translates the humanized handle of a field without a label", async ({
   page,
 }) => {
   await loginAs(page, "tess");
   await page.goto(`/admin/sites/demo-nl/leaves/${ids["leaf.settings"]}`);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Instellingen");
-  await expect(page.getByRole("textbox", { name: "Site name" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Naam van de site" })).toBeVisible();
 });
 
 test("AC-I18N-05 the status card of a Dutch draft is Dutch", async ({ page }) => {

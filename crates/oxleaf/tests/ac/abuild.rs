@@ -143,7 +143,11 @@ async fn ac_abuild_12_bundle_files_are_cached_and_precompressed() {
     let urls = loaded_urls(&html);
     assert!(urls.len() >= 4, "{urls:?}");
 
-    for url in urls {
+    // The texts of the language are composed by the app, so they are no file of the bundle.
+    for url in urls
+        .into_iter()
+        .filter(|url| !url.contains("/admin/texts/"))
+    {
         let plain = fetch(&app, &url, None).await;
         let gzip = fetch(&app, &url, Some("gzip")).await;
         let brotli = fetch(&app, &url, Some("br, gzip")).await;
@@ -359,6 +363,25 @@ async fn ac_abuild_18_the_admin_version_is_the_bundle_and_schema_hash() {
         read.header("x-oxleaf-admin-version"),
         Some(version.as_str())
     );
+}
+
+#[laravel::test]
+async fn another_translation_of_a_label_is_another_admin_version() {
+    oxleaf::testing::skip_unless_db!(Db::Sqlite);
+    let mut versions = Vec::new();
+    for dutch in ["Titel", "Titel", "Kop"] {
+        let app = TestApp::builder()
+            .configure(oxleaf::testing::ux::configure)
+            .lang("nl", &json!({ "Title": dutch }).to_string())
+            .build()
+            .await;
+        let document = get(&app, None, "/admin/login").await;
+        versions.push(boot(&document)["admin_version"].clone());
+    }
+
+    assert!(versions[0].is_string(), "{versions:?}");
+    assert_eq!(versions[0], versions[1]);
+    assert_ne!(versions[1], versions[2]);
 }
 
 #[laravel::test]

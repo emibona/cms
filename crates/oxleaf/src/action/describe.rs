@@ -6,14 +6,18 @@ use serde_json::Value;
 
 use super::{Error, Read, ReadCx, ReadMeta};
 use crate::asset::AssetsConfigJson;
-use crate::auth::{Capability, LeafAction, SiteAccess};
+use crate::auth::{AdminLanguage, Capability, LeafAction, SiteAccess};
+use crate::language::{self, Offered};
+use crate::schema::for_each_label;
 
-/// The input of `schema_describe`: no fields (`{}`).
-#[derive(
-    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
-)]
+/// The input of `schema_describe`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SchemaDescribe {}
+pub struct SchemaDescribe {
+    /// The language of the labels: one the admin offers. Without it they are the source texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<AdminLanguage>,
+}
 
 /// What `schema_describe` returns.
 #[derive(Clone, Debug, PartialEq, Serialize, schemars::JsonSchema)]
@@ -68,6 +72,18 @@ pub struct SiteView {
     pub capabilities: Vec<Capability>,
 }
 
+/// A description's JSON with its labels in a language, or as it is: with the source texts.
+fn in_language(mut value: Value, language: Option<&Offered>) -> Value {
+    if let Some(language) = language {
+        for_each_label(&mut value, &mut |label| {
+            if let Value::String(text) = label {
+                *text = language.label(text).to_owned();
+            }
+        });
+    }
+    value
+}
+
 /// `schema_describe`: any principal.
 impl Read for SchemaDescribe {
     type Output = SchemaView;
@@ -85,6 +101,14 @@ impl Read for SchemaDescribe {
     };
 
     async fn run(self, cx: &ReadCx<'_>) -> Result<SchemaView, Error> {
+        let languages = &cx.reader().shared().languages;
+        let language = match &self.language {
+            None => None,
+            Some(chosen) => match languages.problem(chosen, "language") {
+                Some(problem) => return Err(language::refused(problem)),
+                None => languages.find(chosen),
+            },
+        };
         let summary = cx.access().summary(cx.principal()).await;
         let schema = cx.schema();
         let site_groups = cx
@@ -126,7 +150,7 @@ impl Read for SchemaDescribe {
                             access.panels.iter().any(|held| held.panel == panel.handle)
                         })
                     })
-                    .map(crate::schema::PanelDef::to_value)
+                    .map(|panel| in_language(panel.to_value(), language))
                     .collect();
                 Some(SiteGroupView {
                     handle: group.handle().to_owned(),
@@ -137,7 +161,7 @@ impl Read for SchemaDescribe {
             })
             .collect();
         Ok(SchemaView {
-            schema: schema.to_value(),
+            schema: in_language(schema.to_value(), language),
             site_groups,
             capabilities: summary.capabilities,
             assets: cx.asset_settings().json(),
@@ -150,10 +174,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_input_is_the_empty_object() {
+    fn the_input_is_a_language_or_nothing() {
         assert_eq!(
             serde_json::from_value::<SchemaDescribe>(serde_json::json!({})).ok(),
-            Some(SchemaDescribe {})
+            Some(SchemaDescribe::default())
         );
         assert!(serde_json::from_value::<SchemaDescribe>(serde_json::json!({ "x": 1 })).is_err());
     }

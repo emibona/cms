@@ -4,15 +4,7 @@
 
 import type { SchemaDescription } from "../data/schema";
 import type { SessionData } from "../data/session";
-import {
-  currentLanguage,
-  formatPlainText,
-  hasKey,
-  pickLabel,
-  t,
-  tEnum,
-  type EnumFamily,
-} from "../i18n";
+import { formatPlainText, hasKey, t, tEnum, type EnumFamily } from "../i18n";
 import { resolveRef, str, type RefScope } from "./refs";
 import type { ResourceDescription, ResourceJson, TextArgJson, TextJson } from "./types";
 
@@ -113,7 +105,7 @@ export function labelText(
     case "content_type": {
       if (text === "asset") return t("trash.typeAsset");
       const type = schema?.schema.content_types?.find((entry) => entry.handle === text);
-      return type === undefined ? text : pickLabel(type.label, currentLanguage());
+      return type === undefined ? text : type.label;
     }
     case "site":
       return siteName(schema, text);

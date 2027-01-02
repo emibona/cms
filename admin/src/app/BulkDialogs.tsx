@@ -9,7 +9,7 @@ import { messageArgs } from "../form/messages";
 import { runBulk } from "../data/bulk";
 import { contentTypeOf, useSchema } from "../data/schema";
 import { useSessionStore } from "../data/session";
-import { pickLabel, t, tMessage, useLanguage } from "../i18n";
+import { t, tMessage, useLanguage } from "../i18n";
 import { AlertDialog } from "../ui/AlertDialog";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -57,7 +57,7 @@ export function BulkPublishDialog({
 }) {
   const data = useData();
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const toasts = useToasts();
   const [entries, setEntries] = useState<readonly PublishEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,7 +77,7 @@ export function BulkPublishDialog({
           const problems = doc.problems.map((problem) => {
             const first = problem.path.split(/[.[]/)[0] ?? problem.path;
             const field = type?.fields.find((candidate) => candidate.handle === first);
-            const label = field === undefined ? problem.path : pickLabel(field.label, language);
+            const label = field === undefined ? problem.path : field.label;
             return `${label}: ${tMessage(problem.key, messageArgs(problem.key, problem.args, schema))}`;
           });
           loaded.push({ row, version: doc.version, problems });
@@ -90,7 +90,7 @@ export function BulkPublishDialog({
     return () => {
       active = false;
     };
-  }, [open, rows, site, data, schema, language]);
+  }, [open, rows, site, data, schema]);
 
   const ready = (entries ?? []).filter(
     (entry) => entry.problems.length === 0 && entry.version !== null,

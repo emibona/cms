@@ -122,7 +122,7 @@ pub fn configure_with_a_second_manager(ox: &mut Oxleaf) {
 pub fn configure_with_the_manager_handle_capitalized(ox: &mut Oxleaf) {
     let mut roles = roles();
     roles[0] = Role::new("Manager")
-        .label("en", "Manager")
+        .label("Manager")
         .allow([View, Edit, Publish, Delete, Move])
         .capabilities(Capability::ALL);
     with_roles(ox, roles);
@@ -132,20 +132,13 @@ pub fn configure_with_the_manager_handle_capitalized(ox: &mut Oxleaf) {
 pub fn configure_without_users_manage(ox: &mut Oxleaf) {
     let mut roles = roles();
     roles[0] = Role::new("manager")
-        .label("en", "Manager")
+        .label("Manager")
         .allow([View, Edit, Publish, Delete, Move])
         .capabilities(
             Capability::ALL
                 .into_iter()
                 .filter(|capability| *capability != Capability::UsersManage),
         );
-    with_roles(ox, roles);
-}
-
-/// `MiniNote` with the role `manager` declared with `.label("de", "Leiter")`.
-pub fn configure_with_a_german_manager_label(ox: &mut Oxleaf) {
-    let mut roles = roles();
-    roles[0] = manager().label("de", "Leiter");
     with_roles(ox, roles);
 }
 
@@ -169,7 +162,7 @@ pub fn roles() -> Vec<Role> {
 /// The role `manager` of `MiniNote`.
 pub fn manager() -> Role {
     Role::new("manager")
-        .label("en", "Manager")
+        .label("Manager")
         .allow([View, Edit, Publish, Delete, Move])
         .capabilities(Capability::ALL)
 }

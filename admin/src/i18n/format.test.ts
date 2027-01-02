@@ -29,6 +29,14 @@ test("AC-AI18N-09 dates and times follow the admin language", () => {
   expect(formatTime("2026-12-01T12:00:00Z", "Europe/Amsterdam")).toBe("13:00");
 });
 
+test("AC-LANG-26 a date follows the tag, and plain English is British", () => {
+  const written = ["en", "en-US", "nl", "de"].map((tag) => {
+    setMessages(tag, english);
+    return formatDate("2026-12-08T09:00:00Z", "Europe/Amsterdam");
+  });
+  expect(written).toEqual(["8 Dec 2026", "Dec 8, 2026", "8 dec 2026", "08.12.2026"]);
+});
+
 test("a recent date names today and leaves out the current year", () => {
   const options = { now: new Date("2026-12-08T20:00:00Z"), tz: "Europe/Amsterdam" };
   const today = "2026-12-08T09:00:00Z";

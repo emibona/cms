@@ -1,4 +1,4 @@
-error: labels take language = "text" pairs
+error: a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json
   --> tests/compile-fail/ac_schema_74_forwarded_label_not_a_string.rs:23:17
    |
 23 | product_blocks!(42);

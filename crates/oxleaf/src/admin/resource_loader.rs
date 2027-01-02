@@ -423,6 +423,7 @@ fn accepts(scope: &Scope<'_, '_>, filter: &Filter, value: &str) -> bool {
         Some(Options::Fixed(items)) => items
             .iter()
             .any(|(option, _)| !option.is_empty() && *option == value),
+        Some(Options::Enum(describe::LANGUAGE)) => true,
         Some(Options::Enum(family)) => describe::enum_values(family)
             .iter()
             .any(|wire| wire.as_str() == Some(value)),

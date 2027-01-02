@@ -3,7 +3,7 @@ import { clsx } from "clsx";
 import { Ellipsis, GripVertical, Plus } from "lucide-react";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from "react";
 import type { FieldDescription, GroupDescription } from "../../data/schema";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuItem } from "../../ui/Menu";
 import { VisuallyHidden } from "../../ui/VisuallyHidden";
@@ -95,8 +95,8 @@ export function scrollsInDrag(element: Element): boolean {
 }
 
 /** The help text of a column: the field's own, and the time zone of a date with a time. */
-function columnHelp(field: FieldDescription, language: Parameters<typeof pickLabel>[1]): string[] {
-  const help = field.help === null ? [] : [pickLabel(field.help, language)];
+function columnHelp(field: FieldDescription): string[] {
+  const help = field.help === null ? [] : [field.help];
   return field.type === "date-time" && field.options["precision"] !== "date"
     ? [...help, t("field.timeZone", { zone: timeZone() })]
     : help;
@@ -127,7 +127,7 @@ export function ItemTable({
   add: ReactNode;
   children: ReactNode;
 }) {
-  const language = useLanguage();
+  useLanguage();
   const first = group.fields[0];
   const heading = `${CELL} border-border-raised bg-surface-subtle`;
   return (
@@ -159,7 +159,7 @@ export function ItemTable({
                 <VisuallyHidden>{t("table.row")}</VisuallyHidden>
               </th>
               {group.fields.map((field, index) => {
-                const help = columnHelp(field, language);
+                const help = columnHelp(field);
                 const width = columnWidth(field);
                 return (
                   <th
@@ -172,7 +172,7 @@ export function ItemTable({
                     )}
                     style={GROWS.has(field.type) ? { minWidth: width } : { width, minWidth: width }}
                   >
-                    {pickLabel(field.label, language)}
+                    {field.label}
                     {field.required ? (
                       <span aria-hidden="true" className="ml-1 text-accent">
                         *
@@ -262,7 +262,7 @@ export function TableRow({
   /** Enter in the input of the field `handle`: on to the row below. */
   onEnter: (handle: string) => void;
 }) {
-  const language = useLanguage();
+  useLanguage();
   const surface = editable ? "bg-surface" : "bg-surface-sunken";
   return (
     <tr
@@ -319,7 +319,7 @@ export function TableRow({
             path={childPath(path, { field: field.handle })}
             cell={{
               row,
-              helpId: columnHelp(field, language).length === 0 ? null : helpId(id, field),
+              helpId: columnHelp(field).length === 0 ? null : helpId(id, field),
             }}
           />
         </td>

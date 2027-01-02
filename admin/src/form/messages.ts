@@ -2,14 +2,14 @@
 // client adds from the schema description.
 
 import { blockOf, type SchemaDescription } from "../data/schema";
-import { currentLanguage, pickLabel, t } from "../i18n";
+import { t } from "../i18n";
 import { formatFileSize, formatNumber } from "../i18n/format";
 
 const MB = 1024 * 1024;
 
 /** A size limit as the admin writes it: "50 MB" for whole megabytes, else as a file size. */
 export function formatLimit(bytes: number): string {
-  return bytes % MB === 0 ? `${formatNumber(bytes / MB)} MB` : formatFileSize(bytes);
+  return bytes % MB === 0 ? t("format.mb", { n: formatNumber(bytes / MB) }) : formatFileSize(bytes);
 }
 
 /**
@@ -35,8 +35,7 @@ export function messageArgs(
   if (key === "blocks.min" && out["plural"] === undefined) {
     const handle = args["block"];
     const block = typeof handle === "string" && schema !== null ? blockOf(schema, handle) : null;
-    out["plural"] =
-      block === null ? t("blocks.plural") : pickLabel(block.label_plural, currentLanguage());
+    out["plural"] = block === null ? t("blocks.plural") : block.label_plural;
   }
   return out;
 }
