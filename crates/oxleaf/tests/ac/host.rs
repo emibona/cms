@@ -272,6 +272,8 @@ async fn ac_host_23_outside_production_a_loopback_address_goes_to_localhost() {
         assert_eq!(response.header("set-cookie"), None);
     }
 
+    let head = local.request("HEAD", "/probe").host("127.0.0.1:8000");
+    assert_eq!(head.send().await.status, 302);
     let post = local.request("POST", "/probe").host("127.0.0.1:8000");
     assert_eq!(post.send().await.status, 400);
     for host in ["127.0.0.1:8001", "127.0.0.1", "10.0.0.5:8000"] {
