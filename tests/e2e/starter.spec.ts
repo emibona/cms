@@ -31,16 +31,16 @@ const PAGES: Record<"en" | "nl", Array<[path: string, title: string]>> = {
 };
 
 test("AC-STARTER-14 the home pages are rendered on the server", async ({ request, staticHtml }) => {
-  for (const [path, title] of [
-    ["/", "Welcome to Oxleaf"],
-    ["/nl/", "Welkom bij Oxleaf"],
+  for (const [path, title, label] of [
+    ["/", "Welcome to Oxleaf", "Main menu"],
+    ["/nl/", "Welkom bij Oxleaf", "Hoofdmenu"],
   ]) {
     const response = await request.get(path);
 
     expect(response.status(), path).toBe(200);
     const page = await staticHtml(await response.text());
     await expect(page.locator("h1"), path).toHaveText(title);
-    const menu = page.locator('nav[aria-label="Main menu"]');
+    const menu = page.locator(`nav[aria-label="${label}"]`);
     await expect(menu, path).toHaveCount(1);
     await expect(menu.getByRole("link"), path).toHaveCount(4);
     await expect(page.locator("[data-oxleaf-block]"), path).toHaveCount(3);
@@ -127,7 +127,7 @@ test("AC-STARTER-17 the language switch and the not-found page", async ({ page }
   expect(response?.status()).toBe(404);
   await expect(page.locator("h1")).toHaveText("Pagina niet gevonden");
   await expect(page.getByRole("main").getByRole("link")).toHaveText("Terug naar de startpagina");
-  await expect(page.locator('nav[aria-label="Main menu"]')).toHaveCount(1);
+  await expect(page.locator('nav[aria-label="Hoofdmenu"]')).toHaveCount(1);
 });
 
 test("AC-STARTER-18 the administrator signs in and sees the starter kit's panels", async ({
