@@ -206,7 +206,8 @@ pub(crate) struct MissingLabel {
 
 /// The label texts without a translation in a language, sorted by text. A text is translated when
 /// the app's own files hold it, also when it reads the same in both languages, or when a package's
-/// translation differs from what the fallback locale gives.
+/// translation differs from what the fallback locale gives; from the source text when the app falls
+/// back to this language itself.
 pub(crate) fn missing_labels(language: &Offered, uses: &[LabelUse]) -> Vec<MissingLabel> {
     let mut places: BTreeMap<&str, (&str, usize)> = BTreeMap::new();
     for used in uses {
@@ -214,6 +215,10 @@ pub(crate) fn missing_labels(language: &Offered, uses: &[LabelUse]) -> Vec<Missi
     }
     let app = &laravel::config().app;
     let own = app_texts(&app.base_path.join("lang"), language.chain());
+    let falls_back =
+        super::chain(super::AdminLanguage::new(&app.fallback_locale.replace('_', "-")).as_str())
+            .iter()
+            .any(|tag| language.chain().contains(tag));
     let before = lang::locale();
     let missing = places
         .into_iter()
@@ -221,6 +226,9 @@ pub(crate) fn missing_labels(language: &Offered, uses: &[LabelUse]) -> Vec<Missi
             !own.contains(*text) && {
                 lang::set_locale(language.tag().as_str());
                 let translation = lang::get!(text);
+                if falls_back {
+                    return translation == **text;
+                }
                 lang::set_locale(app.fallback_locale.as_str());
                 translation == lang::get!(text)
             }

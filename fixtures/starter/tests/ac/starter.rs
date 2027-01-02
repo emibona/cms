@@ -508,12 +508,18 @@ async fn ac_lang_28_the_starter_is_translated_and_a_gap_is_found() {
     let gaps = Value::Object(texts).to_string();
 
     let mut reports = Vec::new();
-    for (name, dutch) in [("whole", &file), ("gaps", &gaps)] {
+    for (name, dutch, fallback) in [
+        ("whole", &file, "en"),
+        ("gaps", &gaps, "en"),
+        // The names of the default roles are translated by Oxleaf, not by the starter.
+        ("fallback", &file, "nl"),
+    ] {
         let base = base_path_with(name, dutch);
         let output = app
             .bin("starter")
             .args(&["oxleaf:lang:check", "--json"])
             .env("APP_BASE_PATH", base.to_str().expect("a path"))
+            .env("APP_FALLBACK_LOCALE", fallback)
             .env("DATABASE_URL", "sqlite:///no/such/directory/db.sqlite")
             .run()
             .await;
@@ -522,12 +528,13 @@ async fn ac_lang_28_the_starter_is_translated_and_a_gap_is_found() {
         reports.push((output.exit_code, report["languages"][0].clone()));
     }
 
-    let (exit_code, dutch) = &reports[0];
-    assert_eq!(*exit_code, 0, "{dutch}");
-    assert_eq!(
-        *dutch,
-        json!({ "language": "nl", "labels": [], "admin_texts": [] })
-    );
+    for (exit_code, dutch) in [&reports[0], &reports[2]] {
+        assert_eq!(*exit_code, 0, "{dutch}");
+        assert_eq!(
+            *dutch,
+            json!({ "language": "nl", "labels": [], "admin_texts": [] })
+        );
+    }
     let (exit_code, dutch) = &reports[1];
     assert_eq!(*exit_code, 10, "{dutch}");
     let missing: Vec<(&Value, &Value)> = dutch["labels"]
