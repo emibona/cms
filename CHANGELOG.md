@@ -29,7 +29,7 @@ version. The notes of the alpha versions are on
 
 ### Fixed
 
-- The address that `cargo run` prints opens the site: in development, `http://127.0.0.1:8000` goes to `http://localhost:8000`.
+- The address that `cargo run` prints opens the site: outside production, `http://127.0.0.1:8000` goes to `http://localhost:8000`.
 - The main navigation of the starter has a Dutch label for screen readers on a Dutch site. Existing sites: add `menu.main` to `resources/strings/` and use it in `MainMenu`.
 - The log no longer holds the secret address of a file in the trash when the asset disk fails.
 - An image size that was being made while its asset was deleted for good is deleted too. Before, it stayed on the public disk.
