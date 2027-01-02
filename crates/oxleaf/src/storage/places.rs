@@ -91,6 +91,27 @@ pub(crate) async fn place(
     Ok(collect(exec, rows)?.into_iter().next())
 }
 
+/// Where each of `leaves` sits, in the tree or in the trash, in no particular order; an unknown or
+/// purged leaf is left out. One statement per 1,000 leaves; none for an empty list.
+pub(crate) async fn places(
+    exec: &mut Exec<'_>,
+    leaves: &[LeafId],
+) -> Result<Vec<StoredPlace>, StorageError> {
+    let mut places = Vec::with_capacity(leaves.len());
+    for chunk in leaves.chunks(GROUPS_PER_STATEMENT) {
+        let mut st = super::find::Statement::new(exec.backend());
+        let listed = super::find::in_list(&mut st, "l.id", chunk.iter().copied());
+        // `collect` takes the rows of one leaf together.
+        let sql = format!(
+            "SELECT {PLACE_COLUMNS} FROM oxleaf_leaves l \
+             LEFT JOIN oxleaf_localizations c ON c.leaf_id = l.id WHERE {listed} ORDER BY l.seq"
+        );
+        let rows = exec.fetch_all(&sql, st.binds).await?;
+        places.extend(collect(exec, rows)?);
+    }
+    Ok(places)
+}
+
 /// The leaf and every leaf below it that shares its trash mark, the leaf first, then by depth: for
 /// a leaf in the tree its descendants that are not in the trash (those trashed with another item
 /// are skipped); for a trash item its leaves that carry the item's mark. Empty for an unknown leaf.

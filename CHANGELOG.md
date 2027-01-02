@@ -29,6 +29,8 @@ version. The notes of the alpha versions are on
 
 ### Fixed
 
+- The check before a delete no longer runs a query for every page that refers to the page.
+- A page, category or asset with more than 1,000 usages shows its usages on SQLite, and a delete says where it is used. Before, both gave an internal error.
 - The address that `cargo run` prints opens the site: outside production, `http://127.0.0.1:8000` goes to `http://localhost:8000`.
 - The main navigation of the starter has a Dutch label for screen readers on a Dutch site. Existing sites: add `menu.main` to `resources/strings/` and use it in `MainMenu`.
 - The log no longer holds the secret address of a file in the trash when the asset disk fails.

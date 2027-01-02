@@ -19,7 +19,6 @@
 //! is read at most once per dispatch: the dispatcher loads it when it authenticates the principal
 //! and runs the dispatch with it ([`with_loaded_token`]).
 
-use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::future::Future;
@@ -743,7 +742,7 @@ impl Access {
     }
 
     /// For each pair of a stored leaf and a site, whether [`leaf`](Self::leaf) would allow the
-    /// action there; the principal's assignments are read once.
+    /// action there; the principal's assignments and the places of the leaves are read once.
     ///
     /// # Errors
     ///
@@ -761,7 +760,15 @@ impl Access {
             Holder::Everything => None,
             Holder::Grants(grants) => Some(grants.as_slice()),
         };
-        let mut places: HashMap<LeafId, Option<StoredPlace>> = HashMap::new();
+        let mut leaves: Vec<LeafId> = pairs.iter().map(|(leaf, _)| *leaf).collect();
+        leaves.sort_unstable_by_key(LeafId::as_uuid);
+        leaves.dedup();
+        let places: HashMap<LeafId, StoredPlace> =
+            crate::storage::places(&mut self.reader.exec(), &leaves)
+                .await?
+                .into_iter()
+                .map(|place| (place.id, place))
+                .collect();
         let mut panels: HashMap<String, Panels<'_>> = HashMap::new();
         let mut allowed = Vec::with_capacity(pairs.len());
         for &(leaf, site) in pairs {
@@ -769,13 +776,7 @@ impl Access {
                 allowed.push(false);
                 continue;
             };
-            let place = match places.entry(leaf) {
-                Entry::Occupied(known) => known.into_mut(),
-                Entry::Vacant(unknown) => {
-                    unknown.insert(crate::storage::place(&mut self.reader.exec(), leaf).await?)
-                }
-            };
-            let Some(place) = place else {
+            let Some(place) = places.get(&leaf) else {
                 allowed.push(false);
                 continue;
             };
