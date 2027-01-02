@@ -216,12 +216,61 @@ where
     Ok(Box::pin(run(disk)))
 }
 
-/// A disk error as the library reports it.
+/// A disk error as the library reports it. The log gets the disk's own text without trash tokens.
 pub(crate) fn unavailable(error: laravel::Error) -> Error {
-    tracing::warn!(target: "oxleaf", "oxleaf: the asset disk failed: {error:#}");
+    let reason = without_trash_tokens(&format!("{error:#}"));
+    tracing::warn!(target: "oxleaf", "oxleaf: the asset disk failed: {reason}");
     Error::new(
         ErrorKind::Unavailable,
         "The asset disk is unavailable.",
         ErrorData::None,
     )
+}
+
+/// `text` with the token of every key under the trash prefix left out. A disk error can name the
+/// key it failed on, and the token is all that keeps the objects of a trashed asset private.
+fn without_trash_tokens(text: &str) -> String {
+    let mut parts = text.split("_trash");
+    let mut clean = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        clean.push_str("_trash");
+        let separator = ["/", "%2F", "%2f"]
+            .into_iter()
+            .find(|separator| part.starts_with(separator))
+            .unwrap_or_default();
+        let rest = &part[separator.len()..];
+        let token = rest.len()
+            - rest
+                .trim_start_matches(|c: char| c.is_ascii_hexdigit())
+                .len();
+        clean.push_str(separator);
+        clean.push_str(if token == 0 { rest } else { "…" });
+        if token > 0 {
+            clean.push_str(&rest[token..]);
+        }
+    }
+    clean
+}
+
+#[cfg(test)]
+mod tests {
+    use super::without_trash_tokens;
+
+    #[test]
+    fn a_disk_error_is_logged_without_the_trash_token() {
+        let token = "0123456789abcdef0123456789abcdef";
+
+        assert_eq!(
+            without_trash_tokens(&format!(
+                "the file `_trash/{token}/a1/original.png` doesn't exist: \
+                 https://bucket.test/_trash%2F{token}%2Fa1"
+            )),
+            "the file `_trash/…/a1/original.png` doesn't exist: \
+             https://bucket.test/_trash%2F…%2Fa1"
+        );
+        assert_eq!(
+            without_trash_tokens("no room for assets/a1/original.png in _trash"),
+            "no room for assets/a1/original.png in _trash"
+        );
+    }
 }
