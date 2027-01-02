@@ -62,17 +62,19 @@ export function setMessages(lang: Language, texts: Messages): void {
   notify();
 }
 
-/** Loads the texts of `lang`, once, and makes them active. */
-export async function loadLocale(lang: Language): Promise<void> {
+/** The texts of `lang`, fetched once. */
+async function textsOf(lang: Language): Promise<Messages> {
   let texts = loaded.get(lang);
   if (texts === undefined) {
     const url = offered.find(({ tag }) => tag === lang)?.texts;
     if (url === undefined) throw new Error(`The admin does not offer the language ${lang}.`);
     texts = (await fetchJson(url)) as Messages;
   }
-  setMessages(lang, texts);
+  return texts;
 }
 
+/** The number of the last `setLanguage` call. */
+let lastSwitch = 0;
 const switches = new Set<() => Promise<void>>();
 
 /** Runs `hook` after every later `setLanguage`, which waits for it; returns its removal. */
@@ -85,10 +87,15 @@ export function afterLanguageSwitch(hook: () => Promise<void>): () => void {
 
 /**
  * Applies a language without a reload: loads its texts, makes them active, sets `<html lang>`, then
- * runs the hooks of `afterLanguageSwitch` (the texts the server resolves in the language).
+ * runs the hooks of `afterLanguageSwitch` (the texts the server resolves in the language). A later
+ * call wins: an earlier one whose texts arrive after it changes nothing.
  */
 export async function setLanguage(lang: Language): Promise<void> {
-  await loadLocale(lang);
+  lastSwitch += 1;
+  const own = lastSwitch;
+  const texts = await textsOf(lang);
+  if (own !== lastSwitch) return;
+  setMessages(lang, texts);
   if (typeof document !== "undefined") document.documentElement.lang = lang;
   await Promise.all([...switches].map((hook) => hook()));
 }

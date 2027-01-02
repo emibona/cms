@@ -57,7 +57,9 @@ function DescribeAgain({
   useEffect(
     () =>
       afterLanguageSwitch(async () => {
+        const language = currentLanguage();
         const [schema, next] = await Promise.all([readSchema(data), describeAgain(data)]);
+        if (language !== currentLanguage()) return;
         if (schema !== null) onSchema(schema);
         if (next === null) return;
         onDescribed(next);

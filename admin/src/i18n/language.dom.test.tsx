@@ -11,7 +11,7 @@ import { createSessionStore } from "../data/session";
 import { createVersionWatcher } from "../data/version";
 import type { LeafForm } from "../form/model";
 import { LeafFormView } from "../form/LeafFormView";
-import { setLanguage, setLanguages, setMessages, t } from "./index";
+import { currentLanguage, setLanguage, setLanguages, setMessages, t } from "./index";
 import english from "./locales/en.json";
 import dutch from "./locales/nl.json";
 
@@ -38,9 +38,7 @@ test("AC-LANG-22 a switch loads the texts of a language once and reads the descr
   const fetched = vi
     .spyOn(window, "fetch")
     .mockImplementation((url) => Promise.resolve(Response.json(files[url as string])));
-  // A reload would start a fresh window without this marker.
-  const marker = Symbol("no reload");
-  (window as unknown as Record<string, unknown>)["oxleafNoReload"] = marker;
+  const location = { assign: vi.fn(), reload: vi.fn() };
 
   setLanguages([
     { tag: "en", texts: "/admin/texts/en-1.json" },
@@ -51,7 +49,7 @@ test("AC-LANG-22 a switch loads the texts of a language once and reads the descr
     queryClient: createQueryClient(),
     fetchScreen: () => new Promise(() => {}),
     watcher: createVersionWatcher("a.b"),
-    location: { assign: vi.fn(), reload: vi.fn() },
+    location,
     initial: { screen: "auth.login", view: "test.assets", params: {}, query: {}, props: {} },
   });
   router.history.replace("/admin/login");
@@ -85,7 +83,36 @@ test("AC-LANG-22 a switch loads the texts of a language once and reads the descr
   expect(
     data.calls.filter((call) => call.name === "schema_describe").map((call) => call.input),
   ).toEqual([{ language: "nl" }, { language: "en" }]);
-  expect((window as unknown as Record<string, unknown>)["oxleafNoReload"]).toBe(marker);
+  expect(location.assign).not.toHaveBeenCalled();
+  expect(location.reload).not.toHaveBeenCalled();
+  fetched.mockRestore();
+});
+
+test("the last of two quick switches wins, also when its texts arrive first", async () => {
+  const arrive = new Map<string, () => void>();
+  const fetched = vi.spyOn(window, "fetch").mockImplementation(
+    (url) =>
+      new Promise((resolve) => {
+        arrive.set(url as string, () => {
+          resolve(Response.json(english));
+        });
+      }),
+  );
+  setLanguages([
+    { tag: "fr", texts: "/fr.json" },
+    { tag: "pl", texts: "/pl.json" },
+  ]);
+
+  const first = setLanguage("fr");
+  const last = setLanguage("pl");
+  arrive.get("/pl.json")?.();
+  await last;
+  arrive.get("/fr.json")?.();
+  await first;
+
+  expect(currentLanguage()).toBe("pl");
+  expect(document.documentElement.lang).toBe("pl");
+  fetched.mockRestore();
 });
 
 /** The form of an article over the schema in a language. */
