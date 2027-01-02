@@ -24,6 +24,9 @@ import { validate } from "./validation";
 export type { FieldPath, Fields, LeafFormValues, PathSegment, Problem } from "./types";
 export { SLUG_PATH } from "./types";
 
+/** The most references `ref_summaries` takes in one request. */
+const MAX_LOOKUP = 200;
+
 export type SaveState =
   | { phase: "idle" }
   | { phase: "dirty" }
@@ -277,7 +280,10 @@ export interface LeafForm {
    * is deleted and none is written again. The values stay until the screen unmounts.
    */
   discardChanges(): void;
-  /** Asks the server for summaries of references the store does not know. */
+  /**
+   * Asks the server for summaries of references the store does not know: one request at a time, and
+   * each reference once until the form loads again.
+   */
   resolveRefs(): Promise<void>;
   /** Adds summaries to the reference store (a row a picker returned). */
   addRefs(seed: RefSeed): void;
@@ -537,6 +543,28 @@ export function createLeafForm(options: LeafFormOptions): LeafForm {
     const dirty = !equal(api.state.values, base);
     update({ dirty, baseVersion, epoch: changed ? state.epoch + 1 : state.epoch });
     syncBackupTimer();
+  };
+
+  /** The references asked for since the form loaded: a failed lookup is not repeated on a change. */
+  const asked = new Set<string>();
+  let lookingUp = false;
+
+  /** The references to ask for next: those the store lacks, as many as one request takes. */
+  const unknownRefs = () => {
+    const found = extractReferences(api.state.values.fields, options.schema, options.contentType);
+    const leaves = found.leaves
+      .filter((id) => !refs.leaves.has(id) && !asked.has(id))
+      .slice(0, MAX_LOOKUP);
+    const assets = found.assets
+      .filter((id) => !refs.assets.has(id) && !asked.has(id))
+      .slice(0, MAX_LOOKUP - leaves.length);
+    return { leaves, assets };
+  };
+
+  /** Looks up the references of values that were loaded, also those whose lookup failed before. */
+  const resolveLoadedRefs = () => {
+    asked.clear();
+    void form.resolveRefs();
   };
 
   /** Replaces the values without touching the fields' meta (blur state, focus). */
@@ -945,7 +973,7 @@ export function createLeafForm(options: LeafFormOptions): LeafForm {
         epoch: changed ? state.epoch + 1 : state.epoch,
       });
       syncBackupTimer();
-      void form.resolveRefs();
+      resolveLoadedRefs();
     },
     awaitsPoster() {
       return awaitsPoster(options, base);
@@ -957,14 +985,14 @@ export function createLeafForm(options: LeafFormOptions): LeafForm {
       if (next === null) return false;
       setBase(theirs, version);
       setValues(next);
-      void form.resolveRefs();
+      resolveLoadedRefs();
       return true;
     },
     mergeWith(values, theirs, version) {
       autosaveRun = null;
       setBase(theirs, version);
       setValues(values);
-      void form.resolveRefs();
+      resolveLoadedRefs();
     },
     async overwriteWith(theirs, version) {
       if (state.save.phase === "saving") return false;
@@ -988,7 +1016,7 @@ export function createLeafForm(options: LeafFormOptions): LeafForm {
       // which replaces it and deletes the others.
       if (state.dirty) writeBackup();
       else deleteOwnBackup();
-      void form.resolveRefs();
+      resolveLoadedRefs();
     },
     discardBackup() {
       const record = state.offer;
@@ -1006,16 +1034,22 @@ export function createLeafForm(options: LeafFormOptions): LeafForm {
     },
     async resolveRefs() {
       const data = options.data;
-      if (data === null || data === undefined) return;
-      const found = extractReferences(api.state.values.fields, options.schema, options.contentType);
-      const leaves = found.leaves.filter((id) => !refs.leaves.has(id));
-      const assets = found.assets.filter((id) => !refs.assets.has(id));
-      if (leaves.length === 0 && assets.length === 0) return;
+      if (data === null || data === undefined || lookingUp) return;
+      lookingUp = true;
       try {
-        const answer = await data.read("ref_summaries", { site: options.site, leaves, assets });
-        form.addRefs(answer);
-      } catch {
-        // The rows show the identifiers until the next load.
+        // One request at a time: the next one asks for what was added during the last.
+        while (!isDestroyed()) {
+          const { leaves, assets } = unknownRefs();
+          if (leaves.length === 0 && assets.length === 0) return;
+          for (const id of [...leaves, ...assets]) asked.add(id);
+          try {
+            form.addRefs(await data.read("ref_summaries", { site: options.site, leaves, assets }));
+          } catch {
+            // The rows show the identifiers until the next load.
+          }
+        }
+      } finally {
+        lookingUp = false;
       }
     },
     addRefs(seed) {
