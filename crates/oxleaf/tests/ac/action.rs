@@ -1060,8 +1060,10 @@ async fn the_reads_of_the_slice_are_in_the_registry_with_their_meta() {
         reads
             .get("schema_describe")
             .expect("schema_describe")
-            .input_schema["properties"],
-        json!({})
+            .input_schema["properties"]
+            .as_object()
+            .map(|properties| properties.keys().map(String::as_str).collect::<Vec<_>>()),
+        Some(vec!["language"])
     );
 }
 
@@ -1391,7 +1393,7 @@ async fn ac_action_14_a_token_through_the_cli_may_not_invite_a_user() {
         .dispatch(oxleaf::auth::InviteUser {
             name: "Mallory".to_owned(),
             email: "mallory@oxleaf.test".to_owned(),
-            admin_language: oxleaf::auth::AdminLanguage::En,
+            admin_language: None,
             assignments: vec![oxleaf::auth::AssignmentInput {
                 role: "administrator".to_owned(),
                 scope: oxleaf::auth::Scope::SiteGroup("demo".to_owned()),
@@ -1682,7 +1684,7 @@ async fn the_user_account_and_token_actions_are_in_the_registry_with_the_meta_an
     let invite = actions.get("user_invite").expect("registered");
     assert_eq!(
         invite.input_schema["properties"]["admin_language"]["default"],
-        "en"
+        Value::Null
     );
     let update = actions.get("user_update").expect("registered");
     assert_eq!(
@@ -5130,7 +5132,7 @@ async fn ac_action_91_an_extensions_own_principal_runs_only_its_own_actions_and_
 fn kit_item() -> Value {
     json!({
         "namespace": "kit",
-        "label": { "en": "Kit", "nl": "Kit" },
+        "label": "Kit",
         "version": "1.2.3",
         "actions": [
             {

@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 /// A string without substitutions costs only the text on the wire.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
-pub(super) enum Message {
+pub(crate) enum Message {
     Text(String),
     Pattern { locale: String, parts: Vec<Part> },
 }
@@ -20,7 +20,7 @@ pub(super) enum Message {
 /// The serialized instructions understood by `@oxleaf/core`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum Part {
+pub(crate) enum Part {
     Text(String),
     Argument(String),
     Select(Choice),
@@ -29,14 +29,14 @@ pub(super) enum Part {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub(super) struct Choice {
+pub(crate) struct Choice {
     name: String,
     cases: BTreeMap<String, Vec<Part>>,
 }
 
-pub(super) type Arguments = BTreeSet<(String, &'static str)>;
+pub(crate) type Arguments = BTreeSet<(String, &'static str)>;
 
-pub(super) fn rules(locale: &str) -> Result<PluralRules, String> {
+pub(crate) fn rules(locale: &str) -> Result<PluralRules, String> {
     let tag = locale
         .parse::<Locale>()
         .map_err(|error| error.to_string())?;
@@ -44,7 +44,7 @@ pub(super) fn rules(locale: &str) -> Result<PluralRules, String> {
 }
 
 impl Message {
-    pub(super) fn compile(
+    pub(crate) fn compile(
         text: &str,
         locale: &str,
         rules: &PluralRules,
@@ -68,7 +68,7 @@ impl Message {
         Ok((message, parser.arguments))
     }
 
-    pub(super) fn format(&self, arguments: &Map<String, Value>) -> Result<String, String> {
+    pub(crate) fn format(&self, arguments: &Map<String, Value>) -> Result<String, String> {
         match self {
             Self::Text(text) => Ok(text.clone()),
             Self::Pattern { locale, parts } => {

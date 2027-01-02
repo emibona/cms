@@ -83,6 +83,8 @@ mod inertia;
 mod install;
 #[path = "ac/l10n.rs"]
 mod l10n;
+#[path = "ac/lang.rs"]
+mod lang;
 #[path = "ac/ltree.rs"]
 mod ltree;
 #[path = "ac/make.rs"]

@@ -18,7 +18,7 @@ import { clsx } from "clsx";
 import { ArrowDown, ArrowUp, Clipboard, ClipboardPaste, Copy, Plus, Trash2 } from "lucide-react";
 import { useContext, useRef, useState, useSyncExternalStore } from "react";
 import { blockOf, type BlockDescription } from "../../data/schema";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { focusWhenPresent } from "../../lib/focus";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -89,7 +89,7 @@ export function BlocksField(props: FieldProps) {
   const control = useControlProps(props);
   const { form, leaf, idPrefix } = useFormContext();
   const toasts = useToasts();
-  const language = useLanguage();
+  useLanguage();
   const blocks = blocksOf(value);
   const current = () => blocksOf(form.getValue(props.name));
   const allowed = strings(props.field.options["blocks"]);
@@ -111,7 +111,7 @@ export function BlocksField(props: FieldProps) {
 
   const labelOf = (type: string): string => {
     const description = blockOf(form.schema, type);
-    return description === null ? type : pickLabel(description.label, language);
+    return description === null ? type : description.label;
   };
   const labelOfUid = (uid: string): string => {
     const block = blocks.find((candidate) => candidate["_uid"] === uid);
@@ -303,9 +303,7 @@ export function BlocksField(props: FieldProps) {
           control.onBlur();
         }}
       >
-        {single === null
-          ? t("blocks.add")
-          : t("blocks.addType", { label: pickLabel(single.label, language) })}
+        {single === null ? t("blocks.add") : t("blocks.addType", { label: single.label })}
       </AddItemButton>
     </>
   ) : null;

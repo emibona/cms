@@ -27,7 +27,9 @@ use super::{
 use crate::action::{Actor, Error, ErrorKind, Handle, Permission, Read, ReadCx, ReadMeta};
 use crate::audit::ActorRef;
 use crate::id::{LeafId, UserId};
+use crate::language::{Languages, Offered};
 use crate::query::Page;
+use crate::storage::Reader;
 
 /// What the user and role reads need to be listed and to run.
 const USERS_MANAGE: &[Permission] = &[Permission::Capability(Capability::UsersManage)];
@@ -309,7 +311,7 @@ impl Read for UserList {
             .take(usize::try_from(per_page).unwrap_or(usize::MAX))
             .map(|user| {
                 let held = assignments.remove(&user.id).unwrap_or_default();
-                summary(user, held)
+                summary(user, held, &cx.reader().shared().languages)
             })
             .collect();
         Ok(Page {
@@ -372,7 +374,7 @@ impl Read for UserGet {
             last_sign_in_at,
             version,
             assignments,
-        } = summary(user, held);
+        } = summary(user, held, &cx.reader().shared().languages);
         Ok(UserDetail {
             id,
             name,
@@ -421,8 +423,10 @@ impl Read for RoleList {
             .iter()
             .map(|role| RoleSummary {
                 handle: role.handle().to_owned(),
-                label: role.label(language),
-                description: role.description(language).map(str::to_owned),
+                label: language.label(role.label()).to_owned(),
+                description: role
+                    .description()
+                    .map(|text| language.label(text).to_owned()),
                 user_count: holders
                     .get(role.handle())
                     .map_or(0, |users| u64::try_from(users.len()).unwrap_or(u64::MAX)),
@@ -474,8 +478,10 @@ impl Read for RoleGet {
         });
         Ok(RoleDetail {
             handle: role.handle().to_owned(),
-            label: role.label(language),
-            description: role.description(language).map(str::to_owned),
+            label: language.label(role.label()).to_owned(),
+            description: role
+                .description()
+                .map(|text| language.label(text).to_owned()),
             leaf_actions: role.leaf_actions().to_vec(),
             capabilities: role.capabilities().to_vec(),
             assigned_to: held
@@ -562,7 +568,13 @@ impl Read for SessionGet {
                 id: record.id,
                 name: record.name,
                 email: record.email,
-                admin_language: record.admin_language,
+                admin_language: cx
+                    .reader()
+                    .shared()
+                    .languages
+                    .of(&record.admin_language)
+                    .tag()
+                    .clone(),
                 theme: record.theme,
                 roles,
             },
@@ -583,17 +595,26 @@ async fn users_manage(cx: &ReadCx<'_>) -> Result<(), Error> {
         .await
 }
 
-/// The admin language of the reading user, in which role labels and descriptions are given;
-/// English for the `system` actor.
-async fn reader_language(cx: &ReadCx<'_>) -> Result<&'static str, Error> {
-    let user = match *cx.principal().actor() {
-        Actor::User { user } | Actor::Token { owner: user, .. } => user,
-        Actor::System | Actor::Extension { .. } => return Ok(AdminLanguage::En.as_str()),
-    };
-    Ok(store::find_user_in(&mut cx.reader().exec(), user)
+/// The admin language of the reading user, in which role labels and descriptions are given; the
+/// first offered one for the `system` actor.
+async fn reader_language<'a>(cx: &'a ReadCx<'_>) -> Result<&'a Offered, Error> {
+    match *cx.principal().actor() {
+        Actor::User { user } | Actor::Token { owner: user, .. } => {
+            language_in(cx.reader(), user).await
+        }
+        Actor::System | Actor::Extension { .. } => Ok(cx.reader().shared().languages.first()),
+    }
+}
+
+/// The language a user's admin is shown in; the first offered one when the user is unknown.
+async fn language_in(reader: &Reader, user: UserId) -> Result<&Offered, Error> {
+    let languages = &reader.shared().languages;
+    Ok(store::find_user_in(&mut reader.exec(), user)
         .await?
-        .map_or(AdminLanguage::En, |user| user.admin_language)
-        .as_str())
+        .map_or_else(
+            || languages.first(),
+            |user| languages.of(&user.admin_language),
+        ))
 }
 
 /// The order of users: by name compared without case, then by the name as written, then by
@@ -640,14 +661,18 @@ async fn assignments_by_user(
     Ok(by_user)
 }
 
-/// The list item of a user.
-fn summary(user: UserRecord, held: Vec<store::StoredAssignment>) -> UserSummary {
+/// The list item of a user, with the language the admin shows them.
+fn summary(
+    user: UserRecord,
+    held: Vec<store::StoredAssignment>,
+    languages: &Languages,
+) -> UserSummary {
     UserSummary {
         id: user.id,
         name: user.name,
         email: user.email,
         status: user.status,
-        admin_language: user.admin_language,
+        admin_language: languages.of(&user.admin_language).tag().clone(),
         last_sign_in_at: user.last_sign_in_at,
         version: user.version,
         assignments: held.into_iter().map(|held| held.assignment).collect(),
@@ -674,7 +699,7 @@ pub(super) fn opt_wire_time<S: Serializer>(
     }
 }
 
-/// The admin language of a user; English when the user is unknown.
+/// The language a user's admin is shown in; the first offered one when the user is unknown.
 ///
 /// # Errors
 ///
@@ -682,11 +707,8 @@ pub(super) fn opt_wire_time<S: Serializer>(
 pub(crate) async fn admin_language_of(
     runtime: &crate::action::Runtime,
     user: UserId,
-) -> Result<&'static str, Error> {
-    Ok(store::find_user_in(&mut runtime.reader.exec(), user)
-        .await?
-        .map_or(AdminLanguage::En, |user| user.admin_language)
-        .as_str())
+) -> Result<&Offered, Error> {
+    language_in(&runtime.reader, user).await
 }
 
 /// The actors an audit log filters by: every user by name (`kind` `user`, `label` the name), then

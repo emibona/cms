@@ -10,7 +10,6 @@
 //! - [`Zeta`]: namespace `zeta`, the capability `zeta.notes.view`, the read `zeta_note_list`
 //!   (paged) and the resource `zeta.notes`.
 //!
-//! Every label has English and Dutch, except in the variations that leave Dutch out on purpose.
 
 use oxleaf::Error;
 use oxleaf::action::{Action, ActionCx, ActionMeta, Outcome, Permission, Read, ReadCx, ReadMeta};
@@ -21,8 +20,6 @@ use oxleaf::prelude::*;
 use oxleaf::query::Page;
 use oxleaf::schema::FieldType;
 use serde::{Deserialize, Serialize};
-
-use super::action_lab_ext::both;
 
 /// `broken.items.view`: install-wide.
 pub const ITEMS_VIEW: ExtensionCapability = ExtensionCapability::install("broken.items.view");
@@ -48,10 +45,6 @@ pub const BAD_NAME: u8 = 6;
 pub const DUPLICATE: u8 = 7;
 /// A form field of type `rich-text`.
 pub const RICH_TEXT: u8 = 8;
-/// A column header `Label::new("Name")`, without Dutch.
-pub const HEADER_WITHOUT_NL: u8 = 9;
-/// The capability's label `Label::new("View items")`, without Dutch.
-pub const CAPABILITY_WITHOUT_NL: u8 = 10;
 /// A combobox filter `leaf` over the Oxleaf read `leaf_search`.
 pub const LEAF_FILTER: u8 = 11;
 /// A row control that dispatches the Oxleaf action `leaf_delete`.
@@ -87,7 +80,7 @@ pub const VALID_STRUCT: u8 = 25;
 pub struct BrokenWith<const V: u8>;
 
 fn items(name: &'static str, header: Text) -> Resource {
-    Resource::new(name, both("Items"))
+    Resource::new(name, "Items")
         .needs([Permission::Capability(ITEMS_VIEW.into())])
         .index(Table::read("broken_item_list").column(Column::text("name", header)))
 }
@@ -96,70 +89,59 @@ impl<const V: u8> Extension for BrokenWith<V> {
     const NAMESPACE: &'static str = "broken";
     const VERSION: &'static str = "0.0.1";
 
-    fn label() -> Label {
-        both("Broken")
+    fn label() -> &'static str {
+        "Broken"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
-        let capability = if V == CAPABILITY_WITHOUT_NL {
-            Label::new("View items")
-        } else {
-            both("View items")
-        };
-        ext.capability(ITEMS_VIEW, capability)
+        ext.capability(ITEMS_VIEW, "View items")
             .read::<ItemList>()
             .read::<ItemGet>()
             .action::<CreateItem>();
-        let header: Text = if V == HEADER_WITHOUT_NL {
-            Label::new("Name").into()
-        } else {
-            both("Name").into()
-        };
-        let base = items("items", header);
-        let create = || Form::create("broken_item_create").dialog(both("Add item"));
+        let base = items("items", "Name".into());
+        let create = || Form::create("broken_item_create").dialog("Add item");
         let leaf_filter = |options: Options| {
-            Resource::new("items", both("Items"))
+            Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
-                        .filter(Filter::combobox("leaf", both("Leaf"), options)),
+                        .column(Column::text("name", "Name"))
+                        .filter(Filter::combobox("leaf", "Leaf", options)),
                 )
         };
-        let copy =
-            |name: Ref| Control::dispatch("broken_item_create", both("Copy")).input("name", name);
+        let copy = |name: Ref| Control::dispatch("broken_item_create", "Copy").input("name", name);
         let resource = match V {
             VALID_STRUCT => base.create(create().field(
-                FormField::of(FieldType::Struct, "tag", both("Tag")).items([FormField::of(
+                FormField::of(FieldType::Struct, "tag", "Tag").items([FormField::of(
                     FieldType::Text,
                     "label",
-                    both("Label"),
+                    "Label",
                 )]),
             )),
             NESTED_RICH_TEXT => base.create(create().field(
-                FormField::of(FieldType::List, "tags", both("Tags")).items([FormField::of(
+                FormField::of(FieldType::List, "tags", "Tags").items([FormField::of(
                     FieldType::RichText,
                     "label",
-                    both("Label"),
+                    "Label",
                 )]),
             )),
             NESTED_BAD_INPUT => base.create(create().field(
-                FormField::of(FieldType::List, "tags", both("Tags")).items([FormField::of(
+                FormField::of(FieldType::List, "tags", "Tags").items([FormField::of(
                     FieldType::Text,
                     "colour",
-                    both("Colour"),
+                    "Colour",
                 )]),
             )),
             BAD_KEY_INPUT => base
                 .detail(Detail::read("broken_item_get", "id"))
                 .title("name"),
-            BAD_CONTROL_INPUT => Resource::new("items", both("Items"))
+            BAD_CONTROL_INPUT => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
+                        .column(Column::text("name", "Name"))
                         .row_control(
-                            Control::dispatch("broken_item_create", both("Copy"))
+                            Control::dispatch("broken_item_create", "Copy")
                                 .input("colour", Ref::Row("name")),
                         ),
                 ),
@@ -170,11 +152,11 @@ impl<const V: u8> Extension for BrokenWith<V> {
                 label: "title",
             }),
             UNKNOWN_ENUM => leaf_filter(Options::Enum("colour")),
-            CREATE_NEEDS => Resource::new("items", both("Items"))
+            CREATE_NEEDS => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
+                        .column(Column::text("name", "Name"))
                         .header_control(Control::create().needs([Permission::SelfService])),
                 )
                 .create(create()),
@@ -183,44 +165,42 @@ impl<const V: u8> Extension for BrokenWith<V> {
                     Detail::read("broken_item_get", "item").header_control(copy(Ref::Row("name"))),
                 )
                 .title("name"),
-            RECORD_IN_INDEX => Resource::new("items", both("Items"))
+            RECORD_IN_INDEX => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
+                        .column(Column::text("name", "Name"))
                         .row_control(copy(Ref::Record("name"))),
                 ),
-            UNKNOWN_READ => Resource::new("items", both("Items"))
+            UNKNOWN_READ => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
-                .index(Table::read("broken_nope_list").column(Column::text("name", both("Name")))),
-            UNKNOWN_ACTION => {
-                base.create(Form::create("broken_nope_create").dialog(both("Add item")))
-            }
-            NOT_PAGED => Resource::new("items", both("Items"))
+                .index(Table::read("broken_nope_list").column(Column::text("name", "Name"))),
+            UNKNOWN_ACTION => base.create(Form::create("broken_nope_create").dialog("Add item")),
+            NOT_PAGED => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
-                .index(Table::read("broken_item_get").column(Column::text("name", both("Name")))),
-            BAD_MEMBER => Resource::new("items", both("Items"))
+                .index(Table::read("broken_item_get").column(Column::text("name", "Name"))),
+            BAD_MEMBER => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
-                .index(Table::read("broken_item_list").column(Column::text("nmae", both("Name")))),
+                .index(Table::read("broken_item_list").column(Column::text("nmae", "Name"))),
             BAD_INPUT => base.create(
                 Form::create("broken_item_create")
-                    .dialog(both("Add item"))
-                    .field(FormField::of(FieldType::Text, "colour", both("Colour"))),
+                    .dialog("Add item")
+                    .field(FormField::of(FieldType::Text, "colour", "Colour")),
             ),
-            BAD_NAME => items("Items", both("Name").into()),
+            BAD_NAME => items("Items", "Name".into()),
             RICH_TEXT => base.create(
                 Form::create("broken_item_create")
-                    .dialog(both("Add item"))
-                    .field(FormField::of(FieldType::RichText, "name", both("Name"))),
+                    .dialog("Add item")
+                    .field(FormField::of(FieldType::RichText, "name", "Name")),
             ),
-            LEAF_FILTER => Resource::new("items", both("Items"))
+            LEAF_FILTER => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
+                        .column(Column::text("name", "Name"))
                         .filter(Filter::combobox(
                             "leaf",
-                            both("Leaf"),
+                            "Leaf",
                             Options::Read {
                                 name: "leaf_search",
                                 input: Vec::new(),
@@ -229,13 +209,13 @@ impl<const V: u8> Extension for BrokenWith<V> {
                             },
                         )),
                 ),
-            LEAF_DELETE => Resource::new("items", both("Items"))
+            LEAF_DELETE => Resource::new("items", "Items")
                 .needs([Permission::Capability(ITEMS_VIEW.into())])
                 .index(
                     Table::read("broken_item_list")
-                        .column(Column::text("name", both("Name")))
+                        .column(Column::text("name", "Name"))
                         .row_control(
-                            Control::dispatch("leaf_delete", both("Delete"))
+                            Control::dispatch("leaf_delete", "Delete")
                                 .input("leaf", Ref::Row("id")),
                         ),
                 ),
@@ -245,13 +225,13 @@ impl<const V: u8> Extension for BrokenWith<V> {
         };
         ext.resource(resource);
         if V == DUPLICATE {
-            ext.resource(items("items", both("Name").into()));
+            ext.resource(items("items", "Name".into()));
         }
-        let slot = LeafSlot::tab("items", both("Items")).content_types(&["article"]);
+        let slot = LeafSlot::tab("items", "Items").content_types(&["article"]);
         match V {
             SLOT_UNKNOWN_TYPE => {
                 ext.leaf_slot(
-                    LeafSlot::tab("items", both("Items"))
+                    LeafSlot::tab("items", "Items")
                         .content_types(&["product"])
                         .resource("items"),
                 );
@@ -403,19 +383,17 @@ impl Extension for Zeta {
     const NAMESPACE: &'static str = "zeta";
     const VERSION: &'static str = "0.0.1";
 
-    fn label() -> Label {
-        both("Zeta")
+    fn label() -> &'static str {
+        "Zeta"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
-        ext.capability(NOTES_VIEW, both("View notes"))
+        ext.capability(NOTES_VIEW, "View notes")
             .read::<NoteList>()
             .resource(
-                Resource::new("notes", both("Notes"))
+                Resource::new("notes", "Notes")
                     .needs([Permission::Capability(NOTES_VIEW.into())])
-                    .index(
-                        Table::read("zeta_note_list").column(Column::text("name", both("Name"))),
-                    ),
+                    .index(Table::read("zeta_note_list").column(Column::text("name", "Name"))),
             );
     }
 }

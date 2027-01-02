@@ -6,6 +6,9 @@
 // crate's own, and those of the test extensions of the integration tests.
 fn main() {
     println!("cargo::rerun-if-changed=admin-dist/manifest.json");
+    println!("cargo::rerun-if-changed=admin-dist/texts");
+    println!("cargo::rerun-if-changed=lang");
+    println!("cargo::rerun-if-changed=src/testing/ux/lang");
     println!("cargo::rerun-if-changed=database/migrations");
     println!("cargo::rerun-if-changed=tests/ac/schemas/migrations");
 }

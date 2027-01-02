@@ -4,7 +4,7 @@
 //! ```ignore
 //! group.panels("Content", [
 //!     Panel::tree("Pages").from("/").exclude(["/news"]),
-//!     Panel::list(Label::new("News").with("nl", "Nieuws"))
+//!     Panel::list("News")
 //!         .from("/news").content_type::<Article>().sort_by("-published_at"),
 //! ]);
 //! ```
@@ -14,7 +14,6 @@ use super::description::{
     FieldDef, FieldKind, PanelDef, PanelKind, PanelSection, SchemaDescription,
 };
 use super::error::{PanelError, SchemaError};
-use super::label::Label;
 use crate::id::LeafId;
 use crate::site::{SiteGroupBuilder, is_type_handle};
 
@@ -42,7 +41,7 @@ const DEFAULT_COLUMNS: [&str; 2] = [TITLE, STATUS];
 #[must_use = "a panel does nothing until it is handed to `group.panels`"]
 pub struct Panel {
     kind: PanelKind,
-    name: Label,
+    name: String,
     handle: Option<String>,
     icon: Option<String>,
     from: Option<String>,
@@ -55,7 +54,7 @@ pub struct Panel {
 }
 
 impl Panel {
-    fn new(kind: PanelKind, name: Label) -> Panel {
+    fn new(kind: PanelKind, name: String) -> Panel {
         Panel {
             kind,
             name,
@@ -71,17 +70,17 @@ impl Panel {
     }
 
     /// A list panel: the direct children of `from` that have one content type, as a table.
-    pub fn list(name: impl Into<Label>) -> Panel {
+    pub fn list(name: impl Into<String>) -> Panel {
         Panel::new(PanelKind::List, name.into())
     }
 
     /// A tree panel: the subtree of the leaf at `from`.
-    pub fn tree(name: impl Into<Label>) -> Panel {
+    pub fn tree(name: impl Into<String>) -> Panel {
         Panel::new(PanelKind::Tree, name.into())
     }
 
     /// A single panel: one leaf.
-    pub fn single(name: impl Into<Label>) -> Panel {
+    pub fn single(name: impl Into<String>) -> Panel {
         Panel::new(PanelKind::Single, name.into())
     }
 
@@ -152,7 +151,7 @@ impl Panel {
     fn resolved_handle(&self) -> String {
         self.handle
             .clone()
-            .unwrap_or_else(|| derive_handle(self.name.en()))
+            .unwrap_or_else(|| derive_handle(&self.name))
     }
 
     /// The panel as the description holds it, with the defaults: a list panel sorts by `title` and
@@ -305,12 +304,12 @@ impl Panel {
 /// The panels of one `group.panels(heading, panels)` call, as the registration gives them.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) struct DeclaredSection {
-    pub(crate) heading: Label,
+    pub(crate) heading: String,
     pub(crate) panels: Vec<Panel>,
 }
 
 impl DeclaredSection {
-    pub(crate) fn new(heading: Label, panels: Vec<Panel>) -> DeclaredSection {
+    pub(crate) fn new(heading: String, panels: Vec<Panel>) -> DeclaredSection {
         DeclaredSection { heading, panels }
     }
 }
@@ -355,11 +354,7 @@ pub(crate) fn check(
             }
             panel.reasons(description, &mut reasons);
 
-            let name = if valid {
-                handle
-            } else {
-                panel.name.en().to_owned()
-            };
+            let name = if valid { handle } else { panel.name.clone() };
             errors.extend(reasons.into_iter().map(|reason| SchemaError::Panel {
                 site_group: group.handle().to_owned(),
                 panel: name.clone(),

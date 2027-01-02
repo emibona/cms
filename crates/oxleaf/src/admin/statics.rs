@@ -106,7 +106,7 @@ fn plain(raw: &str) -> Option<&str> {
 }
 
 /// Whether the client accepts Brotli and gzip.
-fn accepted_encodings(header: Option<&str>) -> (bool, bool) {
+pub(crate) fn accepted_encodings(header: Option<&str>) -> (bool, bool) {
     let mut brotli = false;
     let mut gzip = false;
     for part in header.unwrap_or_default().split(',') {

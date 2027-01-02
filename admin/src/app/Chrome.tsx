@@ -178,11 +178,11 @@ export function Header({ onMenu, menuButton }: HeaderProps) {
   const screen = router.useScreen();
   const schema = useSchema();
   const place = useCurrentSite();
-  const language = useLanguage();
+  useLanguage();
   const overlays = useOverlays();
   const phone = !useMediaQuery(RAIL);
   const description = useContext(DescriptionContext);
-  const crumbs = crumbsFor(screen, schema, place, language, description);
+  const crumbs = crumbsFor(screen, schema, place, description);
   const back = phone
     ? crumbs
         .slice(0, -1)

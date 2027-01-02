@@ -1,6 +1,7 @@
 // The boot payload: JSON in the shell's `#oxleaf-boot` element, read once by `main.tsx`.
 
 import type { ScreenName } from "./client";
+import type { OfferedLanguage } from "../i18n";
 import type { ErrorKindWire } from "./errors";
 
 export type PageState =
@@ -23,7 +24,10 @@ export interface Boot {
   admin_version: string;
   /** The name of the website this admin belongs to; the sign-in screens name it. */
   app_name: string;
-  language: "en" | "nl";
+  /** The language of this page, a tag of `languages`. */
+  language: string;
+  /** The languages the site offers, in its order, with the URL of their texts. */
+  languages: OfferedLanguage[];
   theme: "system" | "light" | "dark";
   poll_interval_ms: number;
   session: unknown;

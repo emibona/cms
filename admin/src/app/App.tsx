@@ -6,7 +6,7 @@ import { DescriptionContext, EMPTY_DESCRIPTION } from "../data/resources";
 import { SchemaContext, toSchema, type SchemaDescription } from "../data/schema";
 import { SessionContext, type SessionStore } from "../data/session";
 import { VersionContext, type VersionWatcher } from "../data/version";
-import { afterLanguageSwitch, setExtensionMessages, useLanguage } from "../i18n";
+import { afterLanguageSwitch, currentLanguage, setExtensionMessages, useLanguage } from "../i18n";
 import type { ResourceDescription } from "../resource/types";
 import type { Reauth } from "../state/reauth";
 import { ToastProvider, ToastRegion } from "../ui/Toast";
@@ -15,6 +15,14 @@ import { RouterContext } from "./adminRouter";
 import { ReauthHost } from "./ReauthHost";
 import { SchemaLoadError } from "./SchemaLoadError";
 import { Shell, ViewLoaderContext, type LoadView } from "./Shell";
+
+/** Reads the schema with its labels in the active language; `null` when that failed. */
+async function readSchema(data: AdminData): Promise<SchemaDescription | null> {
+  const next = await data
+    .read("schema_describe", { language: currentLanguage() })
+    .catch(() => null);
+  return next?.schema === undefined ? null : toSchema(next);
+}
 
 /** Reads `resource_describe` again and applies its messages; `null` when that failed. */
 async function describeAgain(data: AdminData): Promise<ResourceDescription | null> {
@@ -27,17 +35,19 @@ async function describeAgain(data: AdminData): Promise<ResourceDescription | nul
 }
 
 /**
- * After a language switch: reads `resource_describe` again, whose texts the server resolves in the
+ * After a language switch: reads the two descriptions again, whose texts the server gives in the
  * user's language, and reloads the props of a resource screen and of a leaf edit screen with a slot.
  */
 function DescribeAgain({
   data,
   adapter,
   onDescribed,
+  onSchema,
 }: {
   data: AdminData;
   adapter: AdminRouter;
   onDescribed: (description: ResourceDescription) => void;
+  onSchema: (schema: SchemaDescription) => void;
 }) {
   const shown = adapter.useScreen().view;
   const view = useRef(shown);
@@ -47,7 +57,8 @@ function DescribeAgain({
   useEffect(
     () =>
       afterLanguageSwitch(async () => {
-        const next = await describeAgain(data);
+        const [schema, next] = await Promise.all([readSchema(data), describeAgain(data)]);
+        if (schema !== null) onSchema(schema);
         if (next === null) return;
         onDescribed(next);
         const current = view.current ?? "";
@@ -55,7 +66,7 @@ function DescribeAgain({
           await adapter.reload();
         }
       }),
-    [data, adapter, onDescribed],
+    [data, adapter, onDescribed, onSchema],
   );
   return null;
 }
@@ -97,12 +108,9 @@ export function App({
   const [described, setDescribed] = useState(description);
   const [schema, setSchema] = useState(bootSchema);
   // What failed at boot is read again together, so the sidebar comes back complete.
-  const readSchema = async () => {
+  const readAgain = async () => {
     const [next, nextDescribed] = await Promise.all([
-      data
-        .read("schema_describe", {})
-        .then(toSchema)
-        .catch(() => null),
+      readSchema(data),
       described === EMPTY_DESCRIPTION ? describeAgain(data) : null,
     ]);
     if (nextDescribed !== null) setDescribed(nextDescribed);
@@ -121,11 +129,16 @@ export function App({
                 <ViewLoaderContext.Provider value={loadView}>
                   <ToastProvider>
                     <RouterProvider router={router} />
-                    <DescribeAgain data={data} adapter={adapter} onDescribed={setDescribed} />
+                    <DescribeAgain
+                      data={data}
+                      adapter={adapter}
+                      onDescribed={setDescribed}
+                      onSchema={setSchema}
+                    />
                     <Shell
                       loadError={
                         schemaFailed && schema === null ? (
-                          <SchemaLoadError read={readSchema} />
+                          <SchemaLoadError read={readAgain} />
                         ) : null
                       }
                     />

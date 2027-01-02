@@ -8,9 +8,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::schema::humanize;
 
-/// The languages a role's label and description may name: the admin languages.
-pub(crate) const ADMIN_LANGUAGES: [&str; 2] = ["en", "nl"];
-
 /// What a principal may do with a leaf on a site. The wire form is the lower-case name; the order
 /// of the variants is the order lists of leaf actions use.
 #[derive(
@@ -339,17 +336,16 @@ impl std::error::Error for UnknownWireForm {}
 /// boot. Registered with `ox.role(role)`; roles keep their registration order.
 ///
 /// ```ignore
-/// ox.role(Role::new("manager").label("en", "Manager").allow([View, Edit, Publish]));
+/// ox.role(Role::new("manager").label("Manager").allow([View, Edit, Publish]));
 /// ```
 ///
 /// Nothing is checked while the role is built: boot check 4 reports an invalid handle, a
-/// duplicate handle and a label or description in a language other than `en` or `nl`.
+/// duplicate handle and a capability no extension declares.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Role {
     handle: &'static str,
-    /// `(language, text)` in declaration order; a later entry for a language wins.
-    labels: Vec<(&'static str, &'static str)>,
-    descriptions: Vec<(&'static str, &'static str)>,
+    label: Option<&'static str>,
+    description: Option<&'static str>,
     /// As declared, without `view` implied.
     actions: Vec<LeafAction>,
     capabilities: Vec<Capability>,
@@ -364,28 +360,26 @@ impl Role {
     pub fn new(handle: &'static str) -> Role {
         Role {
             handle,
-            labels: Vec::new(),
-            descriptions: Vec::new(),
+            label: None,
+            description: None,
             actions: Vec::new(),
             capabilities: Vec::new(),
             all: false,
         }
     }
 
-    /// The label in one admin language (`"en"` or `"nl"`). Without an English label the role is
-    /// labelled with its humanized handle (`edit-only` gives "Edit only"); another language falls
-    /// back to English.
+    /// The label: the source text, which `lang/<locale>.json` translates. Without one the role is
+    /// labelled with its humanized handle (`edit-only` gives "Edit only").
     #[must_use]
-    pub fn label(mut self, language: &'static str, text: &'static str) -> Role {
-        self.labels.push((language, text));
+    pub fn label(mut self, text: &'static str) -> Role {
+        self.label = Some(text);
         self
     }
 
-    /// The description in one admin language (`"en"` or `"nl"`); another language falls back to
-    /// English.
+    /// The description, a source text like the label.
     #[must_use]
-    pub fn description(mut self, language: &'static str, text: &'static str) -> Role {
-        self.descriptions.push((language, text));
+    pub fn description(mut self, text: &'static str) -> Role {
+        self.description = Some(text);
         self
     }
 
@@ -423,11 +417,11 @@ impl Role {
 
         vec![
             Role::new("administrator")
-                .label("en", "Administrator")
+                .label("Administrator")
                 .allow([View, Edit, Publish, Delete, Move])
                 .all_capabilities(),
             Role::new("publisher")
-                .label("en", "Publisher")
+                .label("Publisher")
                 .allow([View, Edit, Publish, Delete, Move])
                 .capabilities([
                     RedirectsView,
@@ -438,15 +432,15 @@ impl Role {
                     AssetsDelete,
                 ]),
             Role::new("editor")
-                .label("en", "Editor")
+                .label("Editor")
                 .allow([View, Edit])
                 .capabilities([RedirectsView, AssetsView, AssetsUpload, AssetsEdit]),
             Role::new("translator")
-                .label("en", "Translator")
+                .label("Translator")
                 .allow([View, Translate])
                 .capabilities([AssetsView, AssetsEdit]),
             Role::new("viewer")
-                .label("en", "Viewer")
+                .label("Viewer")
                 .allow([View])
                 .capabilities([AssetsView]),
         ]
@@ -474,13 +468,6 @@ pub enum RoleError {
         /// The role's handle.
         role: String,
     },
-    /// A label or description names a language other than `en` or `nl`.
-    UnknownLanguage {
-        /// The role's handle.
-        role: String,
-        /// The language the label or description names.
-        language: String,
-    },
     /// The role names an extension capability that no registered extension declares.
     UnknownCapability {
         /// The role's handle.
@@ -505,10 +492,6 @@ impl fmt::Display for RoleError {
                     "duplicate role \"{role}\": the handle is registered twice"
                 )
             }
-            RoleError::UnknownLanguage { role, language } => write!(
-                f,
-                "unknown admin language \"{language}\" in role \"{role}\": labels and descriptions take en or nl"
-            ),
             RoleError::UnknownCapability { role, key } => write!(
                 f,
                 "unknown capability {key} in role \"{role}\": no registered extension declares it"
@@ -593,8 +576,8 @@ impl Roles {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RegisteredRole {
     handle: String,
-    labels: Vec<(String, String)>,
-    descriptions: Vec<(String, String)>,
+    label: String,
+    description: Option<String>,
     leaf_actions: Vec<LeafAction>,
     capabilities: Vec<Capability>,
 }
@@ -606,17 +589,17 @@ impl RegisteredRole {
         &self.handle
     }
 
-    /// The label in an admin language: the declared one, else the English one, else the
-    /// humanized handle (`edit-only` gives "Edit only").
+    /// The label's source text: the declared one, else the humanized handle (`edit-only` gives
+    /// "Edit only").
     #[must_use]
-    pub fn label(&self, language: &str) -> String {
-        text_in(&self.labels, language).map_or_else(|| humanize(&self.handle), str::to_owned)
+    pub fn label(&self) -> &str {
+        &self.label
     }
 
-    /// The description in an admin language: the declared one, else the English one, else none.
+    /// The description's source text; `None` without one.
     #[must_use]
-    pub fn description(&self, language: &str) -> Option<&str> {
-        text_in(&self.descriptions, language)
+    pub fn description(&self) -> Option<&str> {
+        self.description.as_deref()
     }
 
     /// The leaf actions the role allows, `view` included when it allows any, in declaration order.
@@ -644,28 +627,14 @@ impl RegisteredRole {
     }
 }
 
-/// The text for a language: the language's own, else the English one. A later entry for a
-/// language wins over an earlier one.
-fn text_in<'a>(texts: &'a [(String, String)], language: &str) -> Option<&'a str> {
-    let find = |wanted: &str| {
-        texts
-            .iter()
-            .rev()
-            .find(|(declared, _)| declared == wanted)
-            .map(|(_, text)| text.as_str())
-    };
-    find(language).or_else(|| find("en"))
-}
-
 /// Boot check 4: the registered roles as they apply, or every error. Reads no table. `extensions`
 /// are the capabilities the registered extensions declare, in registration order: a role's
 /// extension capabilities and `all_capabilities` resolve against them.
 ///
 /// # Errors
 ///
-/// [`RoleErrors`]: per role in registration order an invalid handle, a duplicate handle, each
-/// label or description in another language than `en` or `nl` and each extension capability no
-/// registered extension declares; then, when no role holds `users.manage`, that error.
+/// [`RoleErrors`]: per role in registration order an invalid handle, a duplicate handle and each
+/// extension capability no registered extension declares; then, when no role holds `users.manage`, that error.
 pub(crate) fn validate(
     declared: &[Role],
     extensions: &[ExtensionCapability],
@@ -687,16 +656,6 @@ pub(crate) fn validate(
             errors.push(RoleError::Duplicate {
                 role: handle.clone(),
             });
-        }
-        let mut reported: Vec<&str> = Vec::new();
-        for (language, _) in role.labels.iter().chain(&role.descriptions) {
-            if !ADMIN_LANGUAGES.contains(language) && !reported.contains(language) {
-                reported.push(language);
-                errors.push(RoleError::UnknownLanguage {
-                    role: handle.clone(),
-                    language: (*language).to_owned(),
-                });
-            }
         }
         let mut unknown: Vec<&str> = Vec::new();
         for capability in &role.capabilities {
@@ -732,8 +691,10 @@ pub(crate) fn validate(
             let implied = !role.actions.is_empty();
             RegisteredRole {
                 handle: role.handle.to_owned(),
-                labels: owned(&role.labels),
-                descriptions: owned(&role.descriptions),
+                label: role
+                    .label
+                    .map_or_else(|| humanize(role.handle), str::to_owned),
+                description: role.description.map(str::to_owned),
                 leaf_actions: LeafAction::ALL
                     .into_iter()
                     .filter(|action| {
@@ -749,13 +710,6 @@ pub(crate) fn validate(
         })
         .collect();
     Ok(Roles { roles, registered })
-}
-
-fn owned(texts: &[(&'static str, &'static str)]) -> Vec<(String, String)> {
-    texts
-        .iter()
-        .map(|(language, text)| ((*language).to_owned(), (*text).to_owned()))
-        .collect()
 }
 
 #[cfg(test)]
@@ -855,37 +809,31 @@ mod tests {
     }
 
     #[test]
-    fn labels_fall_back_to_english_then_to_the_humanized_handle() {
+    fn a_role_without_a_label_has_its_humanized_handle() {
         let roles = validate(
             &[
-                manager().label("en", "Manager").label("nl", "Beheerder"),
-                Role::new("edit-only").description("en", "Edits"),
-                Role::new("renamed")
-                    .label("en", "First")
-                    .label("en", "Second"),
+                manager().label("Manager"),
+                Role::new("edit-only").description("Edits"),
             ],
             &[],
         )
         .expect("valid roles");
 
         let manager = roles.get("manager").unwrap();
-        assert_eq!(manager.label("en"), "Manager");
-        assert_eq!(manager.label("nl"), "Beheerder");
-        assert_eq!(manager.description("nl"), None);
+        assert_eq!(manager.label(), "Manager");
+        assert_eq!(manager.description(), None);
         let edit_only = roles.get("edit-only").unwrap();
-        assert_eq!(edit_only.label("en"), "Edit only");
-        assert_eq!(edit_only.label("nl"), "Edit only");
-        assert_eq!(edit_only.description("nl"), Some("Edits"));
-        assert_eq!(roles.get("renamed").unwrap().label("nl"), "Second");
+        assert_eq!(edit_only.label(), "Edit only");
+        assert_eq!(edit_only.description(), Some("Edits"));
     }
 
     #[test]
     fn every_role_error_is_reported_in_registration_order() {
         let errors = validate(
             &[
-                Role::new("Manager").label("de", "Leiter"),
+                Role::new("Manager"),
                 Role::new("twin"),
-                Role::new("twin").description("fr", "x").label("fr", "y"),
+                Role::new("twin"),
                 Role::new("twin"),
             ],
             &[],
@@ -898,16 +846,8 @@ mod tests {
                 RoleError::InvalidHandle {
                     role: "Manager".to_owned()
                 },
-                RoleError::UnknownLanguage {
-                    role: "Manager".to_owned(),
-                    language: "de".to_owned()
-                },
                 RoleError::Duplicate {
                     role: "twin".to_owned()
-                },
-                RoleError::UnknownLanguage {
-                    role: "twin".to_owned(),
-                    language: "fr".to_owned()
                 },
                 RoleError::NoUsersManage,
             ]
@@ -915,11 +855,10 @@ mod tests {
         let message = errors.to_string();
         let lines: Vec<&str> = message.lines().collect();
         assert_eq!(lines[0], "oxleaf: the roles are invalid:");
-        assert_eq!(lines.len(), 6, "{message}");
+        assert_eq!(lines.len(), 4, "{message}");
         assert!(lines[1].contains("invalid role handle") && lines[1].contains("Manager"));
-        assert!(lines[2].contains("unknown admin language") && lines[2].contains("Manager"));
-        assert!(lines[3].contains("duplicate role") && lines[3].contains("twin"));
-        assert!(lines[5].contains("no role holds users.manage"));
+        assert!(lines[2].contains("duplicate role") && lines[2].contains("twin"));
+        assert!(lines[3].contains("no role holds users.manage"));
     }
 
     #[test]
@@ -938,7 +877,7 @@ mod tests {
             .map(|role| {
                 (
                     role.handle().to_owned(),
-                    role.label("en"),
+                    role.label().to_owned(),
                     role.leaf_actions().iter().map(|a| a.as_str()).collect(),
                     role.capabilities().iter().map(|c| c.as_str()).collect(),
                 )

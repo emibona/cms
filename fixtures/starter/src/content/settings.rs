@@ -3,7 +3,8 @@ use oxleaf::prelude::*;
 /// The settings of a site: its name, contact address and social links.
 #[derive(ContentType)]
 #[content_type(non_routable)]
-#[label(en = "Settings", nl = "Instellingen")]
+#[label("Settings")]
+#[label_plural("Settings")]
 pub struct Settings {
     #[field(required, max = 80)]
     pub site_name: String,
@@ -27,9 +28,9 @@ pub struct SocialLink {
 pub enum Network {
     Mastodon,
     #[option(value = "linkedin")]
-    #[label(en = "LinkedIn")]
+    #[label("LinkedIn")]
     LinkedIn,
     #[option(value = "github")]
-    #[label(en = "GitHub")]
+    #[label("GitHub")]
     GitHub,
 }

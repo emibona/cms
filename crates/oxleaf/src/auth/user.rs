@@ -1,4 +1,4 @@
-//! The enumerations of a user: admin language, theme and status, each with its lowercase wire form,
+//! The enumerations of a user: theme and status, each with its lowercase wire form,
 //! the text its column stores.
 
 use std::fmt;
@@ -50,18 +50,6 @@ macro_rules! wire_enum {
 }
 
 wire_enum! {
-    /// The language of the admin for a user: `en` or `nl`. `en` when an input leaves it out.
-    #[derive(Default)]
-    AdminLanguage {
-        /// English, wire form `en`; the default.
-        #[default]
-        En => "en",
-        /// Dutch, wire form `nl`.
-        Nl => "nl",
-    }
-}
-
-wire_enum! {
     /// The colour theme of the admin for a user: `system` (the default), `light` or `dark`.
     #[derive(Default)]
     Theme {
@@ -94,14 +82,6 @@ mod tests {
 
     #[test]
     fn the_wire_forms_are_lowercase_and_read_back() {
-        for (language, wire) in [(AdminLanguage::En, "en"), (AdminLanguage::Nl, "nl")] {
-            assert_eq!(language.as_str(), wire);
-            assert_eq!(wire.parse::<AdminLanguage>(), Ok(language));
-            assert_eq!(
-                serde_json::to_value(language).expect("serializes"),
-                serde_json::Value::from(wire)
-            );
-        }
         for (theme, wire) in [
             (Theme::System, "system"),
             (Theme::Light, "light"),
@@ -118,9 +98,7 @@ mod tests {
             assert_eq!(status.as_str(), wire);
             assert_eq!(wire.parse::<UserStatus>(), Ok(status));
         }
-        assert_eq!(AdminLanguage::default(), AdminLanguage::En);
         assert_eq!(Theme::default(), Theme::System);
-        assert!("de".parse::<AdminLanguage>().is_err());
         assert!("Active".parse::<UserStatus>().is_err());
     }
 }

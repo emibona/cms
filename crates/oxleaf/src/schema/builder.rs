@@ -7,7 +7,6 @@ use super::description::{
     SiteGroupPanels,
 };
 use super::error::{SchemaError, SchemaErrors};
-use super::label::Label;
 use super::{Block, BlockSet, ContentType, FieldGroup};
 
 /// What a `BlockSet` declares: its allowed blocks in variant order and its picker groups in
@@ -38,7 +37,7 @@ pub struct SchemaBuilder {
 struct Entry<T> {
     type_id: TypeId,
     handle: String,
-    label: Label,
+    label: String,
     def: Option<T>,
 }
 
@@ -100,17 +99,17 @@ impl SchemaBuilder {
     }
 
     /// The label of a recorded field group.
-    pub(crate) fn group_label(&self, handle: &str) -> Option<&Label> {
+    pub(crate) fn group_label(&self, handle: &str) -> Option<&str> {
         self.groups
             .iter()
             .find(|entry| entry.handle == handle)
-            .map(|entry| &entry.label)
+            .map(|entry| entry.label.as_str())
     }
 
     /// Starts describing a content type. False when the type is recorded already, or when another
     /// Rust type has its handle (then the error is noted); the caller then describes nothing.
     #[doc(hidden)]
-    pub fn __enter_content_type(&mut self, type_id: TypeId, handle: &str, label: &Label) -> bool {
+    pub fn __enter_content_type(&mut self, type_id: TypeId, handle: &str, label: &str) -> bool {
         enter(
             &mut self.content_types,
             &mut self.errors,
@@ -127,7 +126,7 @@ impl SchemaBuilder {
     }
 
     #[doc(hidden)]
-    pub fn __enter_block(&mut self, type_id: TypeId, handle: &str, label: &Label) -> bool {
+    pub fn __enter_block(&mut self, type_id: TypeId, handle: &str, label: &str) -> bool {
         enter(
             &mut self.blocks,
             &mut self.errors,
@@ -144,7 +143,7 @@ impl SchemaBuilder {
     }
 
     #[doc(hidden)]
-    pub fn __enter_group(&mut self, type_id: TypeId, handle: &str, label: &Label) -> bool {
+    pub fn __enter_group(&mut self, type_id: TypeId, handle: &str, label: &str) -> bool {
         enter(
             &mut self.groups,
             &mut self.errors,
@@ -197,7 +196,7 @@ fn enter<T>(
     kind: Kind,
     type_id: TypeId,
     handle: &str,
-    label: &Label,
+    label: &str,
 ) -> bool {
     if entries.iter().any(|entry| entry.type_id == type_id) {
         return false;
@@ -215,7 +214,7 @@ fn enter<T>(
     entries.push(Entry {
         type_id,
         handle: handle.to_owned(),
-        label: label.clone(),
+        label: label.to_owned(),
         def: None,
     });
     true

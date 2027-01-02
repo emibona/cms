@@ -5,6 +5,8 @@ import { contentTypeOf, type FieldDescription, type SchemaDescription } from "..
 import { blankFields } from "../src/form/blank";
 import { createLeafForm, type LeafForm, type LeafFormOptions } from "../src/form/model";
 import type { Fields, LeafFormValues } from "../src/form/types";
+import ownLabels from "../../crates/oxleaf/lang/nl.json";
+import uxLabels from "../../crates/oxleaf/src/testing/ux/lang/nl.json";
 import fixtureIds from "../../tests/e2e/fixture-ids.json";
 import documents from "./fixtures/ux-documents.gen.json";
 import schemaSnapshot from "./fixtures/ux-schema.gen.json";
@@ -12,6 +14,23 @@ import vectorFile from "./fixtures/vectors.gen.json";
 
 /** The UX schema snapshot. */
 export const uxSchema = schemaSnapshot as unknown as SchemaDescription;
+
+/** The UX schema as `schema_describe` gives it in Dutch. */
+export const dutchSchema: SchemaDescription = (() => {
+  const texts: Readonly<Record<string, string>> = { ...ownLabels, ...uxLabels };
+  const translate = (value: unknown, key = ""): unknown => {
+    if (typeof value === "string") {
+      const isLabel = ["label", "label_plural", "help", "heading"].includes(key);
+      return isLabel ? (texts[value] ?? value) : value;
+    }
+    if (Array.isArray(value)) return value.map((item) => translate(item));
+    if (typeof value !== "object" || value === null) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([name, member]) => [name, translate(member, name)]),
+    );
+  };
+  return translate(uxSchema) as SchemaDescription;
+})();
 
 /**
  * The UX schema as the `ux-video` registration has it: an article has the embed field "Video", and
@@ -23,7 +42,7 @@ export const videoSchema: SchemaDescription = (() => {
   const at = fields.findIndex((field) => field.handle === "body");
   const body = fields[at] as FieldDescription & { options: { nodes: string[] } };
   body.options.nodes.push("embed");
-  const label = { en: "Video", nl: "Video" };
+  const label = "Video";
   fields.splice(at, 0, {
     ...body,
     handle: "video",
@@ -46,7 +65,7 @@ export const tableSchema: SchemaDescription = (() => {
   settings.push({
     ...list,
     handle: "opening_hours",
-    label: { en: "Opening hours", nl: "Openingstijden" },
+    label: "Opening hours",
     options: { group: "opening-hours", min: null, max: 3, table: true },
   });
   const cell = (
@@ -59,30 +78,24 @@ export const tableSchema: SchemaDescription = (() => {
     ...list,
     handle,
     type,
-    label: { en: label },
+    label,
     help: null,
     default: null,
     options,
     ...rest,
   });
   const audience = [
-    { value: "everyone", label: { en: "Everyone" } },
-    { value: "members", label: { en: "Members" } },
+    { value: "everyone", label: "Everyone" },
+    { value: "members", label: "Members" },
   ];
   (schema.schema.groups as unknown[]).push({
     handle: "opening-hours",
-    label: { en: "Opening hours" },
+    label: "Opening hours",
     fields: [
       cell("day", "text", "Day", { multiline: false, max: 5 }, { required: true, default: "" }),
       cell("places", "number", "Places", { integer: true, min: 1, max: 9, nullable: true }),
       cell("audience", "select", "Open to", { options: audience, nullable: true }),
-      cell(
-        "since",
-        "date-time",
-        "Since",
-        { precision: "date-time" },
-        { help: { en: "First day" } },
-      ),
+      cell("since", "date-time", "Since", { precision: "date-time" }, { help: "First day" }),
       cell("email", "email", "Email", {}),
       cell("closed", "boolean", "Closed", {}, { default: false }),
     ],
@@ -197,9 +210,7 @@ export function createToastStub() {
 /** "A leaf form on X": `createLeafForm` with the UX schema snapshot and the document snapshot X. */
 export function leafForm(
   name: DocumentName,
-  options: Partial<
-    Omit<LeafFormOptions, "schema" | "contentType" | "values" | "site" | "leaf">
-  > = {},
+  options: Partial<Omit<LeafFormOptions, "contentType" | "values" | "site" | "leaf">> = {},
 ): LeafForm {
   const doc = uxDocument(name);
   return createLeafForm({

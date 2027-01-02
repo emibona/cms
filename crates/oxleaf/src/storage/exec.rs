@@ -25,6 +25,7 @@ use super::plan::{IndexPlan, layout_fingerprint};
 use super::{Backend, StorageError, time};
 use crate::auth::Roles;
 use crate::clock::Clock;
+use crate::language::Languages;
 use crate::schema::SchemaDescription;
 use crate::site::SiteRegistry;
 
@@ -38,6 +39,9 @@ pub(crate) struct Shared {
     /// them when it writes users inside a `Tx` (`oxleaf::auth::provision`), which needs no app
     /// context. Empty for a handle that `oxleaf::storage::open` built.
     pub(crate) roles: Arc<Roles>,
+    /// The languages of the admin, for the users and their mails. English only for a handle that
+    /// `oxleaf::storage::open` built.
+    pub(crate) languages: Arc<Languages>,
     /// The index plan of the schema description, built once at boot.
     pub(crate) plan: IndexPlan,
     /// The site layout fingerprint of the registry.
@@ -55,6 +59,7 @@ impl Shared {
         sites: Arc<SiteRegistry>,
         clock: Arc<dyn Clock>,
         roles: Arc<Roles>,
+        languages: Arc<Languages>,
     ) -> Shared {
         let plan = IndexPlan::from_schema(&schema);
         let layout = layout_fingerprint(&sites);
@@ -64,6 +69,7 @@ impl Shared {
             sites,
             clock,
             roles,
+            languages,
             plan,
             layout,
             current_scopes: CurrentScopes::default(),

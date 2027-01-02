@@ -22,6 +22,7 @@ use crate::Oxleaf;
 use crate::action::{ActionRegistry, ReadEntry};
 use crate::auth::{RoleErrors, Roles};
 use crate::clock::{Clock, SystemClock};
+use crate::language::Languages;
 use crate::schema::{SchemaDescription, SchemaErrors};
 use crate::site::{HostResolver, SiteConfigErrors, SiteEnvironment, SiteRegistry};
 
@@ -92,6 +93,9 @@ pub struct OxleafServiceProvider {
     /// The roles built from the registration, or why they are invalid (boot check 4). Built
     /// once, in the `register` phase.
     roles: OnceLock<Result<Arc<Roles>, RoleErrors>>,
+    /// The languages of the admin with its texts, or the first problem of their registration. Built
+    /// once, in the `register` phase; the `boot` phase resolves the labels.
+    languages: OnceLock<Result<Arc<Languages>, String>>,
     /// The registered extensions, or the first problem of their namespaces and keys. Built once,
     /// in the `register` phase.
     extensions: OnceLock<Result<Arc<crate::action::Extensions>, String>>,
@@ -160,6 +164,7 @@ impl OxleafServiceProvider {
             schema: OnceLock::new(),
             sites: OnceLock::new(),
             roles: OnceLock::new(),
+            languages: OnceLock::new(),
             extensions: OnceLock::new(),
             actions: OnceLock::new(),
             reads: OnceLock::new(),
@@ -210,6 +215,30 @@ impl OxleafServiceProvider {
             return fixture;
         }
         self.own_registration()
+    }
+
+    /// Resolves the labels of the built services, in the app's context; the warnings.
+    fn resolve_labels(&self) -> Vec<String> {
+        let (
+            Some(Ok(languages)),
+            Some(Ok(schema)),
+            Some(Ok(sites)),
+            Some(Ok(roles)),
+            Some(Ok(extensions)),
+            Some(Some(Ok(descriptions))),
+        ) = (
+            self.languages.get(),
+            self.schema.get(),
+            self.sites.get(),
+            self.roles.get(),
+            self.extensions.get(),
+            self.resources.get(),
+        )
+        else {
+            return Vec::new();
+        };
+        let uses = crate::language::label_uses(schema, sites, roles, extensions, descriptions);
+        languages.resolve_labels(&uses)
     }
 
     /// What `configure` registered; the first call runs it.
@@ -355,6 +384,22 @@ impl ServiceProvider for OxleafServiceProvider {
             app.instance_as::<Roles>(Arc::clone(roles));
         }
 
+        // The languages of the admin, as a finished instance too, reported by `boot` with the roles.
+        // Oxleaf's own label texts are translated like a package's.
+        let languages = match self
+            .languages
+            .get_or_init(|| Languages::build(&registration.languages).map(Arc::new))
+        {
+            Ok(languages) => Arc::clone(languages),
+            Err(_) => Arc::default(),
+        };
+        app.instance_as::<Languages>(Arc::clone(&languages));
+        app.translations(laravel::embed!("lang"));
+        #[cfg(feature = "testing")]
+        for translations in &registration.translations {
+            app.translations(*translations);
+        }
+
         // `oxleaf::Error` in the framework's error handler: a request that expects JSON gets
         // `to_json()` with the kind's status, any other request the framework's error page, which
         // carries no payload member. Oxleaf logs the cause of an `internal` error itself when it
@@ -479,6 +524,7 @@ impl ServiceProvider for OxleafServiceProvider {
                         &registration.navigation,
                         &content_type,
                         &app.config().mail,
+                        &languages,
                     )
                     .map(Arc::new),
                 )
@@ -567,7 +613,7 @@ impl ServiceProvider for OxleafServiceProvider {
                 .collect();
             let poll_interval_ms = app.config().section::<OxleafConfig>().poll_interval_ms;
             // The schema version hashes the schema description followed by every resource
-            // description in its canonical form.
+            // description in its canonical form and the admin's texts.
             let resources_json = match descriptions {
                 Some(Ok(descriptions)) => descriptions.canonical().to_owned(),
                 _ => String::new(),
@@ -575,10 +621,11 @@ impl ServiceProvider for OxleafServiceProvider {
             crate::admin::register(
                 app,
                 bundle,
-                &format!("{schema_json}{resources_json}"),
+                &format!("{schema_json}{resources_json}{}", languages.digests()),
                 registry.admin_origin(),
                 poll_interval_ms,
                 resources,
+                languages,
             );
         }
 
@@ -647,6 +694,12 @@ impl ServiceProvider for OxleafServiceProvider {
             return Err(laravel::Error::from(errors.clone()));
         }
 
+        // And the languages of the admin: an empty list, a tag that is none or is listed twice, a
+        // language without admin texts, texts that are not a JSON object.
+        if let Some(Err(problem)) = self.languages.get() {
+            return Err(laravel::Error::msg(format!("oxleaf: {problem}")));
+        }
+
         // The registries: two actions share a struct name or a wire name (`duplicate action wire
         // name: <wire_name>`), or an entry does not fit the naming rule, the audit codes or the
         // input rules.
@@ -657,9 +710,17 @@ impl ServiceProvider for OxleafServiceProvider {
             return Err(laravel::Error::msg(format!("oxleaf: {problem}")));
         }
         // The admin's resource descriptions: an unknown read or action, a member or input the
-        // registries do not know, a text without Dutch.
+        // registries do not know.
         if let Some(Some(Err(problem))) = self.resources.get() {
             return Err(laravel::Error::msg(format!("oxleaf: {problem}")));
+        }
+        // Every label text in every offered language. A missing translation shows the source text
+        // and never stops the boot.
+        let warnings = self.resolve_labels();
+        if !quiet {
+            for warning in warnings {
+                tracing::warn!(target: "oxleaf", "{warning}");
+            }
         }
         // An input field named like a common flag of the generated commands.
         if let (Some(Ok(actions)), Some(Ok(reads))) = (self.actions.get(), self.reads.get())
@@ -888,12 +949,13 @@ async fn open_storage(container: &Container) -> laravel::Result<Arc<dyn crate::s
             });
         }
     };
-    crate::storage::open_with_roles(
+    crate::storage::open_for_app(
         connection,
         container.resolve::<SchemaDescription>().await?,
         container.resolve::<SiteRegistry>().await?,
         container.resolve::<dyn Clock>().await?,
         container.resolve::<Roles>().await?,
+        container.resolve::<Languages>().await?,
     )
     .map_err(storage_error)
 }
@@ -912,6 +974,7 @@ pub(crate) async fn storage_reader(
         container.resolve::<SiteRegistry>().await?,
         container.resolve::<dyn Clock>().await?,
         container.resolve::<Roles>().await?,
+        container.resolve::<Languages>().await?,
     )
     .map_err(storage_error)
 }

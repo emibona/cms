@@ -143,7 +143,11 @@ async fn ac_abuild_12_bundle_files_are_cached_and_precompressed() {
     let urls = loaded_urls(&html);
     assert!(urls.len() >= 4, "{urls:?}");
 
-    for url in urls {
+    // The texts of the language are composed by the app, so they are no file of the bundle.
+    for url in urls
+        .into_iter()
+        .filter(|url| !url.contains("/admin/texts/"))
+    {
         let plain = fetch(&app, &url, None).await;
         let gzip = fetch(&app, &url, Some("gzip")).await;
         let brotli = fetch(&app, &url, Some("br, gzip")).await;

@@ -50,7 +50,7 @@ export function DeleteLeafDialog({
   const data = useData();
   const session = useSessionStore();
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const toasts = useToasts();
   const router = useAdminRouter();
   // `total` counts every blocking usage; `blocking` holds only those in leaves the user may view.
@@ -168,7 +168,7 @@ export function DeleteLeafDialog({
                     to: `/admin/sites/${row.site}/leaves/${row.leaf}`,
                     title: row.title === "" ? t("common.untitled") : row.title,
                     contentType: row.content_type,
-                    detail: `${siteName(row.site)} · ${usageLabel(schema, row.content_type, path.schema_path, language)}`,
+                    detail: `${siteName(row.site)} · ${usageLabel(schema, row.content_type, path.schema_path)}`,
                   })),
                 )}
               />

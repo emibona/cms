@@ -1,0 +1,5 @@
+error: a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json
+  --> tests/compile-fail/ac_lang_09_picker_group_with_languages.rs:13:10
+   |
+13 | #[picker(layout(en = "Layout"))]
+   |          ^^^^^^

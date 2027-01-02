@@ -97,6 +97,7 @@ mkdir -p "$release/resources" "$release/storage"
 cp target/release/starter "$release/"
 cp -R public bootstrap node_modules "$release/"
 cp -R resources/views "$release/resources/"
+cp -R lang "$release/"
 ln -s /srv/site/shared/.env "$release/.env"
 
 cd "$release"
@@ -107,6 +108,8 @@ sudo systemctl restart site-web site-ssr site-scheduler
 ./starter queue:restart
 ./starter schedule:interrupt
 ```
+
+The app reads the translations in `lang/` from disk, so each release has its own copy. Without it the admin works, and its labels show the texts of the code.
 
 The deploy commands run once, from one server, before the new release serves requests. The web process, the SSR sidecar and `schedule:work` restart from the new release. `queue:restart` makes the worker finish its current job and exit, and systemd starts it again from the new release; `schedule:interrupt` stops a `schedule:run` that is still repeating tasks with the previous build. The database and content migrations only go forward: rolling back the code does not roll back the database.
 

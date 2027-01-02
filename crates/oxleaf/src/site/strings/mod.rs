@@ -2,7 +2,7 @@
 //! with `include_str!`. All JSON, message syntax and fallback routes are checked at boot.
 //! Each site keeps only its resolved messages and a report of missing translations.
 
-mod message;
+pub(crate) mod message;
 mod read;
 #[cfg(test)]
 mod tests;

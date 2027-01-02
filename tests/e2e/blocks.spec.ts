@@ -428,9 +428,7 @@ test("AC-BLOCK-20 a translator may change the block structure on their site", as
   await openEditor(page, ABOUT_NL, "Over ons");
 
   await expect(
-    page
-      .getByRole("group", { name: /^Hero: / })
-      .getByRole("textbox", { name: "Heading", exact: true }),
+    page.getByRole("group", { name: /^Hero: / }).getByRole("textbox", { name: "Kop", exact: true }),
   ).toBeEnabled();
   await page
     .getByRole("group", { name: /^Citaat: / })

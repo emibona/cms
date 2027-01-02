@@ -1,5 +1,5 @@
 {
-  "oxleaf_snapshot": 1,
+  "oxleaf_snapshot": 2,
   "migrations": [],
   "site_groups": [
     {
@@ -11,18 +11,12 @@
     }
   ],
   "schema": {
-    "oxleaf_schema": 1,
+    "oxleaf_schema": 2,
     "content_types": [
       {
         "handle": "article",
-        "label": {
-          "en": "Article",
-          "nl": "Artikel"
-        },
-        "label_plural": {
-          "en": "Articles",
-          "nl": "Artikelen"
-        },
+        "label": "Article",
+        "label_plural": "Articles",
         "icon": "file-text",
         "routable": true,
         "children": [],
@@ -35,26 +29,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -71,10 +57,7 @@
           {
             "handle": "summary",
             "type": "text",
-            "label": {
-              "en": "Summary",
-              "nl": "Samenvatting"
-            },
+            "label": "Summary",
             "help": null,
             "required": false,
             "shared": false,
@@ -91,10 +74,7 @@
           {
             "handle": "published_at",
             "type": "date-time",
-            "label": {
-              "en": "Published at",
-              "nl": "Publicatiedatum"
-            },
+            "label": "Published at",
             "help": null,
             "required": true,
             "shared": true,
@@ -110,10 +90,7 @@
           {
             "handle": "category",
             "type": "relation",
-            "label": {
-              "en": "Category",
-              "nl": "Categorie"
-            },
+            "label": "Category",
             "help": null,
             "required": true,
             "shared": true,
@@ -134,10 +111,7 @@
           {
             "handle": "hero_image",
             "type": "asset",
-            "label": {
-              "en": "Hero image",
-              "nl": "Hoofdafbeelding"
-            },
+            "label": "Hero image",
             "help": null,
             "required": false,
             "shared": true,
@@ -158,10 +132,7 @@
           {
             "handle": "body",
             "type": "rich-text",
-            "label": {
-              "en": "Body",
-              "nl": "Tekst"
-            },
+            "label": "Body",
             "help": null,
             "required": false,
             "shared": false,
@@ -207,9 +178,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -231,14 +200,8 @@
       },
       {
         "handle": "category",
-        "label": {
-          "en": "Category",
-          "nl": "Categorie"
-        },
-        "label_plural": {
-          "en": "Categories",
-          "nl": "Categorieën"
-        },
+        "label": "Category",
+        "label_plural": "Categories",
         "icon": "tags",
         "routable": true,
         "children": [],
@@ -253,9 +216,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -272,9 +233,7 @@
           {
             "handle": "description",
             "type": "text",
-            "label": {
-              "en": "Description"
-            },
+            "label": "Description",
             "help": null,
             "required": false,
             "shared": false,
@@ -292,13 +251,8 @@
       },
       {
         "handle": "menu",
-        "label": {
-          "en": "Menu",
-          "nl": "Menu"
-        },
-        "label_plural": {
-          "en": "Menus"
-        },
+        "label": "Menu",
+        "label_plural": "Menus",
         "icon": null,
         "routable": false,
         "children": [],
@@ -313,10 +267,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -333,9 +284,7 @@
           {
             "handle": "items",
             "type": "list",
-            "label": {
-              "en": "Items"
-            },
+            "label": "Items",
             "help": null,
             "required": false,
             "shared": false,
@@ -354,14 +303,8 @@
       },
       {
         "handle": "page",
-        "label": {
-          "en": "Page",
-          "nl": "Pagina"
-        },
-        "label_plural": {
-          "en": "Pages",
-          "nl": "Pagina's"
-        },
+        "label": "Page",
+        "label_plural": "Pages",
         "icon": null,
         "routable": true,
         "children": [
@@ -378,26 +321,18 @@
         "tabs": [
           {
             "handle": "content",
-            "label": {
-              "en": "Content",
-              "nl": "Inhoud"
-            }
+            "label": "Content"
           },
           {
             "handle": "seo",
-            "label": {
-              "en": "SEO"
-            }
+            "label": "SEO"
           }
         ],
         "fields": [
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -414,10 +349,7 @@
           {
             "handle": "blocks",
             "type": "blocks",
-            "label": {
-              "en": "Blocks",
-              "nl": "Blokken"
-            },
+            "label": "Blocks",
             "help": null,
             "required": false,
             "shared": false,
@@ -439,10 +371,7 @@
               "groups": [
                 {
                   "handle": "layout",
-                  "label": {
-                    "en": "Layout",
-                    "nl": "Indeling"
-                  },
+                  "label": "Layout",
                   "blocks": [
                     "hero",
                     "columns"
@@ -450,10 +379,7 @@
                 },
                 {
                   "handle": "content",
-                  "label": {
-                    "en": "Content",
-                    "nl": "Inhoud"
-                  },
+                  "label": "Content",
                   "blocks": [
                     "text",
                     "quote",
@@ -462,9 +388,7 @@
                 },
                 {
                   "handle": "media",
-                  "label": {
-                    "en": "Media"
-                  },
+                  "label": "Media",
                   "blocks": [
                     "image",
                     "gallery"
@@ -478,9 +402,7 @@
           {
             "handle": "seo",
             "type": "struct",
-            "label": {
-              "en": "SEO"
-            },
+            "label": "SEO",
             "help": null,
             "required": false,
             "shared": false,
@@ -502,13 +424,8 @@
       },
       {
         "handle": "settings",
-        "label": {
-          "en": "Settings",
-          "nl": "Instellingen"
-        },
-        "label_plural": {
-          "en": "Settingss"
-        },
+        "label": "Settings",
+        "label_plural": "Settings",
         "icon": null,
         "routable": false,
         "children": [],
@@ -523,10 +440,7 @@
           {
             "handle": "title",
             "type": "text",
-            "label": {
-              "en": "Title",
-              "nl": "Titel"
-            },
+            "label": "Title",
             "help": null,
             "required": true,
             "shared": false,
@@ -543,9 +457,7 @@
           {
             "handle": "site_name",
             "type": "text",
-            "label": {
-              "en": "Site name"
-            },
+            "label": "Site name",
             "help": null,
             "required": true,
             "shared": false,
@@ -562,9 +474,7 @@
           {
             "handle": "contact_email",
             "type": "email",
-            "label": {
-              "en": "Contact email"
-            },
+            "label": "Contact email",
             "help": null,
             "required": false,
             "shared": true,
@@ -578,9 +488,7 @@
           {
             "handle": "social_links",
             "type": "list",
-            "label": {
-              "en": "Social links"
-            },
+            "label": "Social links",
             "help": null,
             "required": false,
             "shared": false,
@@ -601,24 +509,15 @@
     "blocks": [
       {
         "handle": "column",
-        "label": {
-          "en": "Column",
-          "nl": "Kolom"
-        },
-        "label_plural": {
-          "en": "Columns"
-        },
-        "help": {
-          "en": "One column of a Columns block."
-        },
+        "label": "Column",
+        "label_plural": "Columns",
+        "help": "One column of a Columns block.",
         "icon": "rectangle-vertical",
         "fields": [
           {
             "handle": "content",
             "type": "blocks",
-            "label": {
-              "en": "Content"
-            },
+            "label": "Content",
             "help": null,
             "required": false,
             "shared": false,
@@ -641,24 +540,15 @@
       },
       {
         "handle": "columns",
-        "label": {
-          "en": "Columns",
-          "nl": "Kolommen"
-        },
-        "label_plural": {
-          "en": "Columnss"
-        },
-        "help": {
-          "en": "Two to four columns side by side."
-        },
+        "label": "Columns",
+        "label_plural": "Columns",
+        "help": "Two to four columns side by side.",
         "icon": "columns-2",
         "fields": [
           {
             "handle": "columns",
             "type": "blocks",
-            "label": {
-              "en": "Columns"
-            },
+            "label": "Columns",
             "help": null,
             "required": false,
             "shared": false,
@@ -680,24 +570,15 @@
       },
       {
         "handle": "cta",
-        "label": {
-          "en": "Call to action",
-          "nl": "Call-to-action"
-        },
-        "label_plural": {
-          "en": "Call to actions"
-        },
-        "help": {
-          "en": "A button that links somewhere."
-        },
+        "label": "Call to action",
+        "label_plural": "Calls to action",
+        "help": "A button that links somewhere.",
         "icon": "megaphone",
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -714,9 +595,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -739,24 +618,15 @@
       },
       {
         "handle": "gallery",
-        "label": {
-          "en": "Gallery",
-          "nl": "Galerij"
-        },
-        "label_plural": {
-          "en": "Gallerys"
-        },
-        "help": {
-          "en": "Two to six images."
-        },
+        "label": "Gallery",
+        "label_plural": "Galleries",
+        "help": "Two to six images.",
         "icon": "images",
         "fields": [
           {
             "handle": "images",
             "type": "asset",
-            "label": {
-              "en": "Images"
-            },
+            "label": "Images",
             "help": null,
             "required": false,
             "shared": false,
@@ -778,23 +648,15 @@
       },
       {
         "handle": "hero",
-        "label": {
-          "en": "Hero"
-        },
-        "label_plural": {
-          "en": "Heros"
-        },
-        "help": {
-          "en": "A large heading with a subheading and an image."
-        },
+        "label": "Hero",
+        "label_plural": "Heroes",
+        "help": "A large heading with a subheading and an image.",
         "icon": "panel-top",
         "fields": [
           {
             "handle": "heading",
             "type": "text",
-            "label": {
-              "en": "Heading"
-            },
+            "label": "Heading",
             "help": null,
             "required": true,
             "shared": false,
@@ -811,9 +673,7 @@
           {
             "handle": "subheading",
             "type": "text",
-            "label": {
-              "en": "Subheading"
-            },
+            "label": "Subheading",
             "help": null,
             "required": false,
             "shared": false,
@@ -830,9 +690,7 @@
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": false,
             "shared": false,
@@ -854,24 +712,15 @@
       },
       {
         "handle": "image",
-        "label": {
-          "en": "Image",
-          "nl": "Afbeelding"
-        },
-        "label_plural": {
-          "en": "Images"
-        },
-        "help": {
-          "en": "One image with a caption."
-        },
+        "label": "Image",
+        "label_plural": "Images",
+        "help": "One image with a caption.",
         "icon": "image",
         "fields": [
           {
             "handle": "image",
             "type": "asset",
-            "label": {
-              "en": "Image"
-            },
+            "label": "Image",
             "help": null,
             "required": true,
             "shared": false,
@@ -892,9 +741,7 @@
           {
             "handle": "caption",
             "type": "text",
-            "label": {
-              "en": "Caption"
-            },
+            "label": "Caption",
             "help": null,
             "required": false,
             "shared": false,
@@ -912,24 +759,15 @@
       },
       {
         "handle": "quote",
-        "label": {
-          "en": "Quote",
-          "nl": "Citaat"
-        },
-        "label_plural": {
-          "en": "Quotes"
-        },
-        "help": {
-          "en": "A quotation and its author."
-        },
+        "label": "Quote",
+        "label_plural": "Quotes",
+        "help": "A quotation and its author.",
         "icon": "quote",
         "fields": [
           {
             "handle": "quote",
             "type": "text",
-            "label": {
-              "en": "Quote"
-            },
+            "label": "Quote",
             "help": null,
             "required": true,
             "shared": false,
@@ -946,9 +784,7 @@
           {
             "handle": "author",
             "type": "text",
-            "label": {
-              "en": "Author"
-            },
+            "label": "Author",
             "help": null,
             "required": false,
             "shared": false,
@@ -966,24 +802,15 @@
       },
       {
         "handle": "text",
-        "label": {
-          "en": "Text",
-          "nl": "Tekst"
-        },
-        "label_plural": {
-          "en": "Texts"
-        },
-        "help": {
-          "en": "Formatted text."
-        },
+        "label": "Text",
+        "label_plural": "Texts",
+        "help": "Formatted text.",
         "icon": "text",
         "fields": [
           {
             "handle": "body",
             "type": "rich-text",
-            "label": {
-              "en": "Body"
-            },
+            "label": "Body",
             "help": null,
             "required": true,
             "shared": false,
@@ -1032,16 +859,12 @@
     "groups": [
       {
         "handle": "menu-item",
-        "label": {
-          "en": "Menu item"
-        },
+        "label": "Menu item",
         "fields": [
           {
             "handle": "label",
             "type": "text",
-            "label": {
-              "en": "Label"
-            },
+            "label": "Label",
             "help": null,
             "required": true,
             "shared": false,
@@ -1058,9 +881,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -1083,16 +904,12 @@
       },
       {
         "handle": "seo",
-        "label": {
-          "en": "SEO"
-        },
+        "label": "SEO",
         "fields": [
           {
             "handle": "meta_title",
             "type": "text",
-            "label": {
-              "en": "Meta title"
-            },
+            "label": "Meta title",
             "help": null,
             "required": false,
             "shared": false,
@@ -1109,9 +926,7 @@
           {
             "handle": "meta_description",
             "type": "text",
-            "label": {
-              "en": "Meta description"
-            },
+            "label": "Meta description",
             "help": null,
             "required": false,
             "shared": false,
@@ -1128,10 +943,7 @@
           {
             "handle": "og_image",
             "type": "asset",
-            "label": {
-              "en": "OG image",
-              "nl": "Deelafbeelding"
-            },
+            "label": "OG image",
             "help": null,
             "required": false,
             "shared": false,
@@ -1152,10 +964,7 @@
           {
             "handle": "no_index",
             "type": "boolean",
-            "label": {
-              "en": "Hide from search engines",
-              "nl": "Verbergen voor zoekmachines"
-            },
+            "label": "Hide from search engines",
             "help": null,
             "required": false,
             "shared": false,
@@ -1170,16 +979,12 @@
       },
       {
         "handle": "social-link",
-        "label": {
-          "en": "Social link"
-        },
+        "label": "Social link",
         "fields": [
           {
             "handle": "network",
             "type": "select",
-            "label": {
-              "en": "Network"
-            },
+            "label": "Network",
             "help": null,
             "required": true,
             "shared": false,
@@ -1192,21 +997,15 @@
               "options": [
                 {
                   "value": "mastodon",
-                  "label": {
-                    "en": "Mastodon"
-                  }
+                  "label": "Mastodon"
                 },
                 {
                   "value": "linkedin",
-                  "label": {
-                    "en": "LinkedIn"
-                  }
+                  "label": "LinkedIn"
                 },
                 {
                   "value": "github",
-                  "label": {
-                    "en": "GitHub"
-                  }
+                  "label": "GitHub"
                 }
               ],
               "nullable": true
@@ -1215,9 +1014,7 @@
           {
             "handle": "link",
             "type": "link",
-            "label": {
-              "en": "Link"
-            },
+            "label": "Link",
             "help": null,
             "required": true,
             "shared": false,
@@ -1244,17 +1041,12 @@
         "site_group": "main",
         "sections": [
           {
-            "heading": {
-              "en": "Content"
-            },
+            "heading": "Content",
             "panels": [
               {
                 "handle": "pages",
                 "kind": "tree",
-                "label": {
-                  "en": "Pages",
-                  "nl": "Pagina's"
-                },
+                "label": "Pages",
                 "from": "/",
                 "content_type": null,
                 "sort": null,
@@ -1268,10 +1060,7 @@
               {
                 "handle": "news",
                 "kind": "list",
-                "label": {
-                  "en": "News",
-                  "nl": "Nieuws"
-                },
+                "label": "News",
                 "from": "/news",
                 "content_type": "article",
                 "sort": "-published_at",
@@ -1287,17 +1076,12 @@
             ]
           },
           {
-            "heading": {
-              "en": "Data"
-            },
+            "heading": "Data",
             "panels": [
               {
                 "handle": "categories",
                 "kind": "list",
-                "label": {
-                  "en": "Categories",
-                  "nl": "Categorieën"
-                },
+                "label": "Categories",
                 "from": "/categories",
                 "content_type": "category",
                 "sort": "title",
@@ -1311,10 +1095,7 @@
               {
                 "handle": "main-menu",
                 "kind": "single",
-                "label": {
-                  "en": "Main menu",
-                  "nl": "Hoofdmenu"
-                },
+                "label": "Main menu",
                 "from": null,
                 "content_type": null,
                 "sort": null,
@@ -1326,10 +1107,7 @@
               {
                 "handle": "settings",
                 "kind": "single",
-                "label": {
-                  "en": "Settings",
-                  "nl": "Instellingen"
-                },
+                "label": "Settings",
                 "from": null,
                 "content_type": null,
                 "sort": null,

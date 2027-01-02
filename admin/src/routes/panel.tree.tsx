@@ -38,7 +38,7 @@ import type { ViewProps } from "../app/views";
 import { DataContext } from "../data/context";
 import { allowsChild, contentTypeOf, panelOf, useSchema } from "../data/schema";
 import { useSession, useSessionStore } from "../data/session";
-import { pickLabel, t, useLanguage } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery } from "../lib/media";
 import { PICKER_SEARCH_DEBOUNCE_MS } from "../lib/timing";
 import { Button, buttonClass } from "../ui/Button";
@@ -162,7 +162,7 @@ export default function View({ props }: ViewProps) {
   const schema = useSchema();
   const session = useSession();
   const sessionStore = useSessionStore();
-  const language = useLanguage();
+  useLanguage();
   const place = useCurrentSite();
   const data = useContext(DataContext);
   const toasts = useToasts();
@@ -170,7 +170,7 @@ export default function View({ props }: ViewProps) {
   const handle = screen.params["panel"] ?? "";
   const group = place?.group.handle ?? "";
   const panel = schema === null ? null : panelOf(schema, group, handle);
-  const panelName = panel === null ? "" : pickLabel(panel.label, language);
+  const panelName = panel === null ? "" : panel.label;
   const root = useMemo(() => (props["root"] ?? NO_ROOT) as RootProp, [props]);
   const rootRow = root.item;
   const query = screen.query;
@@ -403,7 +403,7 @@ export default function View({ props }: ViewProps) {
   const canDelete = mayInPanel(session, site, handle, "delete");
   const typeLabel = (type: string): string => {
     const description = schema === null ? null : contentTypeOf(schema, type);
-    return description === null ? type : pickLabel(description.label, language);
+    return description === null ? type : description.label;
   };
   const childTypes = (row: TreeRow): readonly string[] => {
     if (schema === null) return [];
@@ -440,7 +440,7 @@ export default function View({ props }: ViewProps) {
     if (target === null) return null;
     return {
       to: `/admin/sites/${site}/panels/${target.handle}`,
-      text: t("tree.openIn", { panel: pickLabel(target.label, language) }),
+      text: t("tree.openIn", { panel: target.label }),
     };
   };
 
@@ -730,7 +730,7 @@ export default function View({ props }: ViewProps) {
   const firstPlural =
     firstType === undefined || schema === null
       ? ""
-      : pickLabel(contentTypeOf(schema, firstType)?.label_plural ?? { en: "" }, language);
+      : (contentTypeOf(schema, firstType)?.label_plural ?? "");
   // `total` of a search counts every match (actions.md 8.7); the page shows the first of them.
   const shownMatches = searching
     ? (root.children?.items ?? []).filter((row) => row.matched === true).length

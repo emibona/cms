@@ -8,7 +8,7 @@ export namespace ActionAccountUpdateInput {
   /**
    * The new admin language.
    */
-  admin_language?: ("en" | "nl")
+  admin_language?: string
   /**
    * The new name: 1 to 120 characters after trimming.
    */
@@ -2894,9 +2894,10 @@ export namespace ActionUserInviteInput {
    */
   export interface Root {
   /**
-   * The language of the admin and of the invitation mail.
+   * The language of the admin and of the invitation mail: one the admin offers, the first one
+   * when it is left out.
    */
-  admin_language?: ("en" | "nl")
+  admin_language?: string
   /**
    * The role assignments: at least one.
    */
@@ -2982,7 +2983,7 @@ export namespace ActionUserUpdateInput {
   /**
    * The new admin language.
    */
-  admin_language?: ("en" | "nl")
+  admin_language?: string
   /**
    * The new role assignments; they replace the whole list.
    */
@@ -4117,11 +4118,9 @@ export namespace ReadExtensionListOutput {
    */
   capabilities: ExtensionCapabilityView[]
   /**
-   * The extension's label: one member per language, `{ "en": …, "nl": … }`.
+   * The extension's label: its source text.
    */
-  label: {
-  [k: string]: string | undefined
-  }
+  label: string
   /**
    * Its message keys, sorted.
    */
@@ -6071,7 +6070,10 @@ export namespace ReadSchemaDescribeInput {
    * Returns the content model with every content type and its fields, and the site groups, sites and panels you may work on, with the leaf actions and capabilities you hold on each site. Call it first.
    */
   export interface Root {
-
+  /**
+   * The language of the labels: one the admin offers. Without it they are the source texts.
+   */
+  language?: string
   }
 }
 
@@ -6372,7 +6374,7 @@ export namespace ReadSessionGetOutput {
   /**
    * The language of the admin for the user.
    */
-  admin_language: ("en" | "nl")
+  admin_language: string
   /**
    * The user's email address, as entered.
    */
@@ -6935,7 +6937,7 @@ export namespace ReadUserGetOutput {
   /**
    * The language of the admin for the user.
    */
-  admin_language: ("en" | "nl")
+  admin_language: string
   /**
    * Ordered by role, site group and site handle; a group scope before the sites of the group.
    */
@@ -7098,7 +7100,7 @@ export namespace ReadUserListOutput {
   /**
    * The language of the admin for the user.
    */
-  admin_language: ("en" | "nl")
+  admin_language: string
   /**
    * Ordered by role, site group and site handle; a group scope before the sites of the group.
    */
@@ -7265,10 +7267,6 @@ export const ENUMS = {
     "token",
     "system",
     "extension"
-  ],
-  "admin_language": [
-    "en",
-    "nl"
   ],
   "asset_type": [
     "image",

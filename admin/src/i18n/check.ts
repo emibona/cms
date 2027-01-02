@@ -44,42 +44,78 @@ export function messageArguments(message: string, locale: string): string[] | Er
   }
 }
 
-/** Every problem of the two bundles, one line each; empty when they pass. */
-export function checkBundles(english: Bundle, dutch: Bundle): string[] {
+/** Every problem of a language's texts beside the English ones, one line each; empty when they pass. */
+export function checkBundle(english: Bundle, tag: string, texts: Bundle): string[] {
   const problems: string[] = [];
-  const keys = new Set([...Object.keys(english), ...Object.keys(dutch)]);
+  const keys = new Set([...Object.keys(english), ...Object.keys(texts)]);
   for (const key of [...keys].sort()) {
-    const en = english[key];
-    const nl = dutch[key];
-    if (en === undefined) {
-      problems.push(`${key}: only in nl.json`);
+    const source = english[key];
+    const text = texts[key];
+    if (source === undefined) {
+      problems.push(`${key}: only in ${tag}.json`);
       continue;
     }
-    if (nl === undefined) {
-      problems.push(`${key}: only in en.json`);
+    if (text === undefined) {
+      problems.push(`${key}: missing in ${tag}.json`);
       continue;
     }
-    if (en.trim() === "") problems.push(`${key}: empty in en.json`);
-    if (nl.trim() === "") problems.push(`${key}: empty in nl.json`);
-    const enArgs = messageArguments(en, "en-GB");
-    const nlArgs = messageArguments(nl, "nl-NL");
-    if (enArgs instanceof Error) problems.push(`${key}: en.json does not parse: ${enArgs.message}`);
-    if (nlArgs instanceof Error) problems.push(`${key}: nl.json does not parse: ${nlArgs.message}`);
-    if (Array.isArray(enArgs) && Array.isArray(nlArgs) && enArgs.join(",") !== nlArgs.join(",")) {
+    if (text.trim() === "") problems.push(`${key}: empty in ${tag}.json`);
+    const expected = messageArguments(source, "en-GB");
+    const given = messageArguments(text, tag);
+    if (given instanceof Error) {
+      problems.push(`${key}: ${tag}.json does not parse: ${given.message}`);
+    } else if (Array.isArray(expected) && expected.join(",") !== given.join(",")) {
       problems.push(
-        `${key}: arguments differ: en {${enArgs.join(", ")}}, nl {${nlArgs.join(", ")}}`,
+        `${key}: arguments differ: en {${expected.join(", ")}}, ${tag} {${given.join(", ")}}`,
       );
     }
+    for (const category of missingPlurals(text, tag)) {
+      problems.push(`${key}: no plural ${category} in ${tag}.json`);
+    }
   }
-  return problems;
+  return problems.concat(genderProblems(tag, texts));
 }
 
-/** An inflected "nieuw" or "nieuwe" right before a label argument. */
-const GENDERED = /\bnieuwe?\s+\{[a-zA-Z]+\}/i;
+/** The cardinal categories of a language that a plural of the message leaves out. */
+function missingPlurals(message: string, tag: string): string[] {
+  const wanted = new Intl.PluralRules(tag).resolvedOptions().pluralCategories;
+  const missing = new Set<string>();
+  const visit = (elements: readonly MessageFormatElement[]) => {
+    for (const element of elements) {
+      if (!("options" in element)) continue;
+      const type: number = element.type;
+      if (type === TYPE.plural) {
+        for (const category of wanted) if (!(category in element.options)) missing.add(category);
+      }
+      for (const option of Object.values(element.options)) visit(option.value);
+    }
+  };
+  try {
+    visit(new IntlMessageFormat(message, tag).getAst());
+  } catch {
+    // A message that does not parse is a problem of its own.
+  }
+  return [...missing];
+}
 
-/** The keys of the Dutch bundle whose message breaks the gender rule. */
-export function genderProblems(dutch: Bundle): string[] {
-  return Object.keys(dutch)
-    .filter((key) => GENDERED.test(dutch[key] ?? ""))
-    .sort();
+/**
+ * The words per language that agree with the gender of the noun after them. A label has none that
+ * the admin knows, so no message has such a word directly before a label argument.
+ */
+const GENDERED: Readonly<Record<string, string>> = {
+  nl: "nieuw|nieuwe|een|de|het|deze|dit",
+  de: "neu|neue|neuer|neues|neuen|neuem|ein|eine|einen|einem|einer|der|die|das|den|dem|dieser|diese|dieses|diesen|diesem",
+  fr: "nouveau|nouvel|nouvelle|un|une|le|la|ce|cet|cette",
+  es: "nuevo|nueva|un|una|el|la|este|esta",
+};
+
+/** The keys whose message has an inflected word directly before a label argument. */
+export function genderProblems(tag: string, texts: Bundle): string[] {
+  const words = GENDERED[tag];
+  if (words === undefined) return [];
+  const pattern = new RegExp(`(?<![\\p{L}])(?:${words})\\s+\\{(?:type|label|singular)\\}`, "iu");
+  return Object.keys(texts)
+    .filter((key) => pattern.test(texts[key] ?? ""))
+    .sort()
+    .map((key) => `${key}: an inflected word before a label in ${tag}.json`);
 }

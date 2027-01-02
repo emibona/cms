@@ -128,7 +128,6 @@ async fn the_help_of_a_generated_command_needs_no_actor_and_names_its_flags() {
         "--json",
         "--help",
         "required",
-        "default \"en\"",
     ] {
         assert!(output.stdout.contains(text), "{text}: {}", output.stdout);
     }
@@ -230,6 +229,7 @@ async fn the_app_has_one_command_per_entry_with_cli_and_the_commands_of_this_sli
             "oxleaf:index:rebuild",
             "oxleaf:install",
             "oxleaf:invitation:resend",
+            "oxleaf:lang:check",
             "oxleaf:leaf:create",
             "oxleaf:leaf:delete",
             "oxleaf:leaf:disable",
@@ -1926,6 +1926,7 @@ async fn ac_cli_32_the_catalogue_lists_every_oxleaf_command_sorted_with_its_entr
         "oxleaf:schema:snapshot",
         "oxleaf:content:migrate",
         "oxleaf:index:rebuild",
+        "oxleaf:lang:check",
         "oxleaf:storage:stats",
         "oxleaf:strings:check",
         "oxleaf:strings:extract",

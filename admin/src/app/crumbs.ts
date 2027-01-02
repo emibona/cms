@@ -1,7 +1,7 @@
 // The breadcrumbs of each screen, from its props and the schema description.
 
 import type { ScreenState } from "./adminRouter";
-import { pickLabel, t, type Language } from "../i18n";
+import { t } from "../i18n";
 import { contentTypeOf, panelOf, type SchemaDescription, type SitePlace } from "../data/schema";
 import { screenErrorView } from "../data/errors";
 import { plain } from "../data/resources";
@@ -36,14 +36,13 @@ function leafTrail(
   breadcrumb: LeafBreadcrumb,
   schema: SchemaDescription,
   place: SitePlace,
-  language: Language,
 ): Crumb[] {
   const site = place.site.handle;
   const panel =
     breadcrumb.panel === null ? null : panelOf(schema, place.group.handle, breadcrumb.panel);
   if (panel === null) return [{ label: t("nav.contentRoot") }];
   return [
-    { label: pickLabel(panel.label, language), to: panelUrl(site, panel.handle) },
+    { label: panel.label, to: panelUrl(site, panel.handle) },
     ...breadcrumb.ancestors.map((ancestor) => ({
       label: ancestor.title === "" ? t("common.untitled") : ancestor.title,
       to: `/admin/sites/${site}/leaves/${ancestor.leaf}`,
@@ -114,7 +113,6 @@ export function crumbsFor(
   screen: ScreenState,
   schema: SchemaDescription | null,
   place: SitePlace | null,
-  language: Language,
   description: ResourceDescription,
 ): Crumb[] {
   if (screen.screen === null) return [];
@@ -125,7 +123,7 @@ export function crumbsFor(
     if (handle !== undefined) {
       const panel =
         schema === null || place === null ? null : panelOf(schema, place.group.handle, handle);
-      return panel === null ? [] : [{ label: pickLabel(panel.label, language) }];
+      return panel === null ? [] : [{ label: panel.label }];
     }
     const fixed = FIXED[screen.screen];
     return fixed === undefined ? [] : [{ label: t(fixed) }];
@@ -134,13 +132,13 @@ export function crumbsFor(
   if (screen.view === "panel.list" || screen.view === "panel.tree") {
     if (schema === null || place === null) return [];
     const panel = panelOf(schema, place.group.handle, screen.params["panel"] ?? "");
-    return panel === null ? [] : [{ label: pickLabel(panel.label, language) }];
+    return panel === null ? [] : [{ label: panel.label }];
   }
   if (screen.view === "leaf.edit" || screen.view === "leaf.revisions") {
     if (schema === null || place === null) return [];
     const leaf = (props["leaf"] ?? {}) as { title?: string; leaf?: string };
     const title = leaf.title === undefined || leaf.title === "" ? t("common.untitled") : leaf.title;
-    const trail = leafTrail(asBreadcrumb(props["breadcrumb"]), schema, place, language);
+    const trail = leafTrail(asBreadcrumb(props["breadcrumb"]), schema, place);
     const { panel } = asBreadcrumb(props["breadcrumb"]);
     // A single panel is its leaf: one crumb says both.
     if (panel !== null && panelOf(schema, place.group.handle, panel)?.kind === "single") {
@@ -157,8 +155,8 @@ export function crumbsFor(
     if (schema === null || place === null) return [];
     const handle = props["content_type"];
     const type = contentTypeOf(schema, typeof handle === "string" ? handle : null);
-    const trail = leafTrail(asBreadcrumb(props["breadcrumb"]), schema, place, language);
-    const label = type === null ? "" : pickLabel(type.label, language);
+    const trail = leafTrail(asBreadcrumb(props["breadcrumb"]), schema, place);
+    const label = type === null ? "" : type.label;
     return [...trail, { label: t("leaf.create.title", { type: label }) }];
   }
   if (screen.screen === "assets") {

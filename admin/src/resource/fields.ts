@@ -92,7 +92,7 @@ export function describeFields(
   const groups: GroupDescription[] = [];
   for (const field of fields) {
     if (field.type === "widget") continue;
-    const label = { en: textOf(field.label, context.scope) };
+    const label = textOf(field.label, context.scope);
     const options: Record<string, unknown> = {};
     const limits = field.limits;
     switch (field.type) {
@@ -114,7 +114,7 @@ export function describeFields(
         });
         options["options"] = items.map((item) => ({
           value: item.value,
-          label: { en: item.label },
+          label: item.label,
         }));
         options["nullable"] = !field.required;
         options["min"] = limits?.min_count ?? null;
@@ -160,7 +160,7 @@ export function describeFields(
       handle: field.input,
       type: field.type,
       label,
-      help: field.help === null ? null : { en: textOf(field.help, context.scope) },
+      help: field.help === null ? null : textOf(field.help, context.scope),
       required: field.required,
       shared: false,
       indexed: false,

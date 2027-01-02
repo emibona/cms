@@ -12,17 +12,17 @@ use crate::prelude::*;
 /// A page: routable, with blocks; the type of the home leaf and of most of the tree.
 #[derive(ContentType)]
 #[content_type(children(Page, Article, Category))]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
-#[label(en = "Page", nl = "Pagina")]
-#[label_plural(en = "Pages", nl = "Pagina's")]
+#[tabs(content = "Content", seo = "SEO")]
+#[label("Page")]
+#[label_plural("Pages")]
 pub struct Page {
     /// The page title: required, at most 120 characters.
     #[field(required, max = 120)]
-    #[label(en = "Title", nl = "Titel")]
+    #[label("Title")]
     pub title: String,
     /// The page's blocks, at most 80.
     #[field(max = 80)]
-    #[label(en = "Blocks", nl = "Blokken")]
+    #[label("Blocks")]
     pub blocks: Blocks<PageBlock>,
     /// The SEO fields, on the SEO tab.
     #[field(tab = "seo")]
@@ -32,63 +32,63 @@ pub struct Page {
 /// A news article: routable, listed by the News panel.
 #[derive(ContentType)]
 #[content_type(icon = "file-text")]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
-#[label(en = "Article", nl = "Artikel")]
-#[label_plural(en = "Articles", nl = "Artikelen")]
+#[tabs(content = "Content", seo = "SEO")]
+#[label("Article")]
+#[label_plural("Articles")]
 pub struct Article {
     /// The article title: required, at most 120 characters.
     #[field(required, max = 120)]
-    #[label(en = "Title", nl = "Titel")]
+    #[label("Title")]
     pub title: String,
     /// A short summary over several lines, at most 300 characters.
     #[field(multiline, max = 300)]
-    #[label(en = "Summary", nl = "Samenvatting")]
+    #[label("Summary")]
     pub summary: String,
     /// The publication date: required, indexed and shared by the sites of the group.
     #[field(required, width = "half")]
     #[indexed]
     #[shared]
-    #[label(en = "Published at", nl = "Publicatiedatum")]
+    #[label("Published at")]
     pub published_at: Option<Timestamp>,
     /// The article's category: required, indexed and shared by the sites of the group.
     #[field(required, width = "half")]
     #[indexed]
     #[shared]
-    #[label(en = "Category", nl = "Categorie")]
+    #[label("Category")]
     pub category: Option<Rel<Category>>,
     /// The article's format; standard by default.
     #[field(required, default = Format::Standard, width = "half")]
-    #[label(en = "Format", nl = "Vorm")]
+    #[label("Format")]
     pub format: Format,
     /// The article's tags.
     #[field(width = "half")]
     pub tags: Vec<Tag>,
     /// Whether the article is featured; shared by the sites of the group.
     #[shared]
-    #[label(en = "Featured", nl = "Uitgelicht")]
+    #[label("Featured")]
     pub featured: bool,
     /// The reading time in minutes, from 1 to 60.
     #[field(min = 1, max = 60, width = "half")]
-    #[label(en = "Reading time (minutes)", nl = "Leestijd (minuten)")]
+    #[label("Reading time (minutes)")]
     pub reading_time: Option<i64>,
     /// The author's email address.
     #[field(width = "half")]
-    #[label(en = "Author email", nl = "E-mail auteur")]
+    #[label("Author email")]
     pub author_email: Option<Email>,
     /// The hero image: an image asset, shared by the sites of the group.
     #[field(accept(image))]
     #[shared]
-    #[label(en = "Hero image", nl = "Hoofdafbeelding")]
+    #[label("Hero image")]
     pub hero_image: Option<AssetId>,
     /// The article text.
-    #[label(en = "Body", nl = "Tekst")]
+    #[label("Body")]
     pub body: RichText,
     /// The link of the call to action.
-    #[label(en = "Call to action link", nl = "Call-to-actionlink")]
+    #[label("Call to action link")]
     pub cta: Option<Link>,
     /// Related articles, at most 3.
     #[field(max = 3)]
-    #[label(en = "Related articles", nl = "Gerelateerde artikelen")]
+    #[label("Related articles")]
     pub related: Vec<Rel<Article>>,
     /// The SEO fields, on the SEO tab.
     #[field(tab = "seo")]
@@ -98,67 +98,67 @@ pub struct Article {
 /// Article in the video fixture: the seeded article with a video, and videos in its text.
 #[derive(ContentType)]
 #[content_type(handle = "article", page = "Article", icon = "file-text")]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
-#[label(en = "Article", nl = "Artikel")]
-#[label_plural(en = "Articles", nl = "Artikelen")]
+#[tabs(content = "Content", seo = "SEO")]
+#[label("Article")]
+#[label_plural("Articles")]
 pub struct ArticleWithVideo {
     /// The article title: required, at most 120 characters.
     #[field(required, max = 120)]
-    #[label(en = "Title", nl = "Titel")]
+    #[label("Title")]
     pub title: String,
     /// A short summary over several lines, at most 300 characters.
     #[field(multiline, max = 300)]
-    #[label(en = "Summary", nl = "Samenvatting")]
+    #[label("Summary")]
     pub summary: String,
     /// The publication date: required, indexed and shared by the sites of the group.
     #[field(required, width = "half")]
     #[indexed]
     #[shared]
-    #[label(en = "Published at", nl = "Publicatiedatum")]
+    #[label("Published at")]
     pub published_at: Option<Timestamp>,
     /// The article's category: required, indexed and shared by the sites of the group.
     #[field(required, width = "half")]
     #[indexed]
     #[shared]
-    #[label(en = "Category", nl = "Categorie")]
+    #[label("Category")]
     pub category: Option<Rel<Category>>,
     /// The article's format; standard by default.
     #[field(required, default = Format::Standard, width = "half")]
-    #[label(en = "Format", nl = "Vorm")]
+    #[label("Format")]
     pub format: Format,
     /// The article's tags.
     #[field(width = "half")]
     pub tags: Vec<Tag>,
     /// Whether the article is featured; shared by the sites of the group.
     #[shared]
-    #[label(en = "Featured", nl = "Uitgelicht")]
+    #[label("Featured")]
     pub featured: bool,
     /// The reading time in minutes, from 1 to 60.
     #[field(min = 1, max = 60, width = "half")]
-    #[label(en = "Reading time (minutes)", nl = "Leestijd (minuten)")]
+    #[label("Reading time (minutes)")]
     pub reading_time: Option<i64>,
     /// The author's email address.
     #[field(width = "half")]
-    #[label(en = "Author email", nl = "E-mail auteur")]
+    #[label("Author email")]
     pub author_email: Option<Email>,
     /// The hero image: an image asset, shared by the sites of the group.
     #[field(accept(image))]
     #[shared]
-    #[label(en = "Hero image", nl = "Hoofdafbeelding")]
+    #[label("Hero image")]
     pub hero_image: Option<AssetId>,
     /// The article's video.
-    #[label(en = "Video", nl = "Video")]
+    #[label("Video")]
     pub video: Option<Embed>,
     /// The article text, in which videos may stand.
     #[field(allow(embed))]
-    #[label(en = "Body", nl = "Tekst")]
+    #[label("Body")]
     pub body: RichText,
     /// The link of the call to action.
-    #[label(en = "Call to action link", nl = "Call-to-actionlink")]
+    #[label("Call to action link")]
     pub cta: Option<Link>,
     /// Related articles, at most 3.
     #[field(max = 3)]
-    #[label(en = "Related articles", nl = "Gerelateerde artikelen")]
+    #[label("Related articles")]
     pub related: Vec<Rel<ArticleWithVideo>>,
     /// The SEO fields, on the SEO tab.
     #[field(tab = "seo")]
@@ -169,8 +169,8 @@ pub struct ArticleWithVideo {
 /// `article.category`.
 #[derive(ContentType)]
 #[content_type(icon = "tags")]
-#[label(en = "Category", nl = "Categorie")]
-#[label_plural(en = "Categories", nl = "Categorieën")]
+#[label("Category")]
+#[label_plural("Categories")]
 pub struct Category {
     /// The category title: required, at most 60 characters.
     #[field(required, max = 60)]
@@ -188,8 +188,8 @@ pub struct Category {
     icon = "tags",
     children(Variant, Page, Specification)
 )]
-#[label(en = "Category", nl = "Categorie")]
-#[label_plural(en = "Categories", nl = "Categorieën")]
+#[label("Category")]
+#[label_plural("Categories")]
 pub struct CategoryWithChildren {
     #[field(required, max = 60)]
     pub title: String,
@@ -199,7 +199,7 @@ pub struct CategoryWithChildren {
 
 #[derive(ContentType)]
 #[content_type(non_routable)]
-#[label(en = "Variant", nl = "Variant")]
+#[label("Variant")]
 pub struct Variant {
     #[field(required)]
     pub title: String,
@@ -207,7 +207,7 @@ pub struct Variant {
 
 #[derive(ContentType)]
 #[content_type(non_routable)]
-#[label(en = "Specification", nl = "Specificatie")]
+#[label("Specification")]
 pub struct Specification {
     #[field(required)]
     pub title: String,
@@ -216,7 +216,7 @@ pub struct Specification {
 /// A menu: non-routable, previewed on the home page. Has the implicit title field.
 #[derive(ContentType)]
 #[content_type(non_routable, preview = "/")]
-#[label(en = "Menu", nl = "Menu")]
+#[label("Menu")]
 pub struct Menu {
     /// The menu's items, at most 8.
     #[field(max = 8)]
@@ -226,7 +226,7 @@ pub struct Menu {
 /// The site settings: non-routable, without a preview. Has the implicit title field.
 #[derive(ContentType)]
 #[content_type(non_routable)]
-#[label(en = "Settings", nl = "Instellingen")]
+#[label("Settings")]
 pub struct Settings {
     /// The site's name: required, at most 80 characters.
     #[field(required, max = 80)]
@@ -242,7 +242,7 @@ pub struct Settings {
 /// The site settings with opening hours, which the admin edits as a table.
 #[derive(ContentType)]
 #[content_type(non_routable, handle = "settings")]
-#[label(en = "Settings", nl = "Instellingen")]
+#[label("Settings")]
 pub struct SettingsWithHours {
     /// The site's name: required, at most 80 characters.
     #[field(required, max = 80)]
@@ -255,7 +255,7 @@ pub struct SettingsWithHours {
     pub social_links: List<SocialLink>,
     /// The opening hours, at most 7 rows.
     #[field(table, max = 7)]
-    #[label(en = "Opening hours", nl = "Openingstijden")]
+    #[label("Opening hours")]
     pub opening_hours: List<OpeningHours>,
 }
 
@@ -264,24 +264,24 @@ pub struct SettingsWithHours {
 pub struct OpeningHours {
     /// The day: required, at most 20 characters.
     #[field(required, max = 20)]
-    #[label(en = "Day", nl = "Dag")]
+    #[label("Day")]
     pub day: String,
     /// When it opens and closes.
-    #[label(en = "Hours", nl = "Tijden")]
-    #[help(en = "For example 09:00–17:00", nl = "Bijvoorbeeld 09:00–17:00")]
+    #[label("Hours")]
+    #[help("For example 09:00–17:00")]
     pub hours: String,
     /// How many people may come in, from 1 to 500.
     #[field(min = 1, max = 500)]
-    #[label(en = "Places", nl = "Plaatsen")]
+    #[label("Places")]
     pub places: Option<i64>,
     /// For whom it is open.
-    #[label(en = "Open to", nl = "Open voor")]
+    #[label("Open to")]
     pub audience: Option<Audience>,
     /// The day from which the row applies.
-    #[label(en = "From", nl = "Vanaf")]
+    #[label("From")]
     pub from: Option<laravel::time::civil::Date>,
     /// Whether it is closed.
-    #[label(en = "Closed", nl = "Gesloten")]
+    #[label("Closed")]
     pub closed: bool,
 }
 
@@ -289,10 +289,10 @@ pub struct OpeningHours {
 #[derive(Options, Debug)]
 pub enum Audience {
     /// `everyone`.
-    #[label(en = "Everyone", nl = "Iedereen")]
+    #[label("Everyone")]
     Everyone,
     /// `members`.
-    #[label(en = "Members", nl = "Leden")]
+    #[label("Members")]
     Members,
 }
 
@@ -324,7 +324,7 @@ pub enum Format {
     /// `standard`: the default format.
     Standard,
     /// `longread`: a long read.
-    #[label(en = "Long read")]
+    #[label("Long read")]
     Longread,
     /// `video`: a video article.
     Video,
@@ -351,21 +351,17 @@ pub enum Network {
     Mastodon,
     /// `linkedin`: LinkedIn.
     #[option(value = "linkedin")]
-    #[label(en = "LinkedIn")]
+    #[label("LinkedIn")]
     LinkedIn,
     /// `github`: GitHub.
     #[option(value = "github")]
-    #[label(en = "GitHub")]
+    #[label("GitHub")]
     GitHub,
 }
 
 /// The blocks of a page, in picker order, under the picker groups of the UX fixture.
 #[derive(BlockSet)]
-#[picker(
-    layout(en = "Layout", nl = "Indeling"),
-    content(en = "Content", nl = "Inhoud"),
-    media(en = "Media")
-)]
+#[picker(layout = "Layout", content = "Content", media = "Media")]
 pub enum PageBlock {
     /// A hero, in the Layout group.
     #[picker(layout)]
@@ -409,7 +405,7 @@ pub enum ColumnContent {
 /// A hero block: a large heading with a subheading and an image.
 #[derive(Block)]
 #[block(icon = "panel-top")]
-#[help(en = "A large heading with a subheading and an image.")]
+#[help("A large heading with a subheading and an image.")]
 pub struct Hero {
     /// The heading: required, at most 80 characters.
     #[field(required, max = 80)]
@@ -425,8 +421,8 @@ pub struct Hero {
 /// A columns block: two to four columns side by side.
 #[derive(Block)]
 #[block(icon = "columns-2")]
-#[label(en = "Columns", nl = "Kolommen")]
-#[help(en = "Two to four columns side by side.")]
+#[label("Columns")]
+#[help("Two to four columns side by side.")]
 pub struct Columns {
     /// The columns, from 2 to 4.
     #[field(min = 2, max = 4)]
@@ -436,8 +432,8 @@ pub struct Columns {
 /// One column of a Columns block.
 #[derive(Block)]
 #[block(icon = "rectangle-vertical")]
-#[label(en = "Column", nl = "Kolom")]
-#[help(en = "One column of a Columns block.")]
+#[label("Column")]
+#[help("One column of a Columns block.")]
 pub struct Column {
     /// The column's blocks, at most 3.
     #[field(max = 3)]
@@ -447,8 +443,8 @@ pub struct Column {
 /// A text block: formatted text.
 #[derive(Block)]
 #[block(icon = "text")]
-#[label(en = "Text", nl = "Tekst")]
-#[help(en = "Formatted text.")]
+#[label("Text")]
+#[help("Formatted text.")]
 pub struct Text {
     /// The formatted text: required.
     #[field(required)]
@@ -458,8 +454,8 @@ pub struct Text {
 /// A quote block: a quotation and its author.
 #[derive(Block)]
 #[block(icon = "quote")]
-#[label(en = "Quote", nl = "Citaat")]
-#[help(en = "A quotation and its author.")]
+#[label("Quote")]
+#[help("A quotation and its author.")]
 pub struct Quote {
     /// The quotation: required, at most 280 characters.
     #[field(required, max = 280)]
@@ -472,8 +468,8 @@ pub struct Quote {
 /// A call-to-action block: a button that links somewhere.
 #[derive(Block)]
 #[block(icon = "megaphone")]
-#[label(en = "Call to action", nl = "Call-to-action")]
-#[help(en = "A button that links somewhere.")]
+#[label("Call to action")]
+#[help("A button that links somewhere.")]
 pub struct Cta {
     /// The button text: required, at most 40 characters.
     #[field(required, max = 40)]
@@ -486,8 +482,8 @@ pub struct Cta {
 /// An image block: one image with a caption.
 #[derive(Block)]
 #[block(icon = "image")]
-#[label(en = "Image", nl = "Afbeelding")]
-#[help(en = "One image with a caption.")]
+#[label("Image")]
+#[help("One image with a caption.")]
 pub struct Image {
     /// The image asset: required.
     #[field(required, accept(image))]
@@ -500,8 +496,8 @@ pub struct Image {
 /// A gallery block: two to six images.
 #[derive(Block)]
 #[block(icon = "images")]
-#[label(en = "Gallery", nl = "Galerij")]
-#[help(en = "Two to six images.")]
+#[label("Gallery")]
+#[help("Two to six images.")]
 pub struct Gallery {
     /// The image assets, from 2 to 6.
     #[field(accept(image), min = 2, max = 6)]

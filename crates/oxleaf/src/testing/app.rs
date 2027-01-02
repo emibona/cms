@@ -306,6 +306,8 @@ pub struct TestAppBuilder {
     without_security_headers: bool,
     /// View files: their paths below `resources/views/` and their contents.
     views: Vec<(String, String)>,
+    /// The app's translation files: the locale and the JSON of each.
+    lang: Vec<(String, String)>,
 }
 
 #[derive(Clone)]
@@ -394,6 +396,7 @@ impl TestApp {
             admin_bundle: None,
             without_security_headers: false,
             views: Vec::new(),
+            lang: Vec::new(),
         }
     }
 
@@ -1189,6 +1192,13 @@ impl TestAppBuilder {
         self
     }
 
+    /// A translation file of the app, `lang/<locale>.json` below its base path, as
+    /// `lang("nl", r#"{ "News": "Nieuws" }"#)`.
+    pub fn lang(mut self, locale: &str, json: &str) -> Self {
+        self.lang.push((locale.to_owned(), json.to_owned()));
+        self
+    }
+
     /// Every file below `directory`, such as an app's own `resources/views`, as view files of the
     /// app ([`views`](Self::views)), with their paths relative to `directory`.
     ///
@@ -1288,7 +1298,11 @@ impl TestAppBuilder {
             }
         };
 
-        write_views(&directory.0, &self.views);
+        write_files(&directory.0.join("resources").join("views"), &self.views);
+        for (locale, json) in &self.lang {
+            let file = (format!("{locale}.json"), json.clone());
+            write_files(&directory.0.join("lang"), &[file]);
+        }
 
         // `configure` runs once, here: the default site origins need the site handles before the
         // app exists, and the provider takes the finished registration.
@@ -1492,9 +1506,8 @@ impl TestAppBuilder {
     }
 }
 
-/// Writes the view files below `resources/views/` of an app's base path.
-fn write_views(base: &Path, files: &[(String, String)]) {
-    let root = base.join("resources").join("views");
+/// Writes files below a directory of an app's base path.
+fn write_files(root: &Path, files: &[(String, String)]) {
     for (path, contents) in files {
         let file = root.join(path);
         if let Some(parent) = file.parent() {

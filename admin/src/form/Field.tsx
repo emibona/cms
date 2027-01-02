@@ -15,7 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import type { FieldDescription, SchemaDescription } from "../data/schema";
-import { pickLabel, t, tMessage, useLanguage } from "../i18n";
+import { t, tMessage, useLanguage } from "../i18n";
 import { Button } from "../ui/Button";
 import { FieldError } from "../ui/FieldError";
 import { Icon } from "../ui/Icon";
@@ -283,7 +283,7 @@ function FieldShell({ field, name, path, cell }: FieldShellProps) {
   const { form } = context;
   const follow = context.follow ?? null;
   const mark = useFollowMark(form, follow, path);
-  const language = useLanguage();
+  useLanguage();
   const id = controlId(path, context.idPrefix ?? "");
   const disabledReason: FieldProps["disabledReason"] = context.readOnly
     ? "site"
@@ -297,8 +297,8 @@ function FieldShell({ field, name, path, cell }: FieldShellProps) {
     form.blur(parseFieldPath(pathKey));
   }, [form, pathKey]);
 
-  const label = pickLabel(field.label, language);
-  const help = field.help === null ? null : pickLabel(field.help, language);
+  const label = field.label;
+  const help = field.help === null ? null : field.help;
   // A cell shows no counter; a text that is too long still shows its problem.
   const max =
     cell === undefined && field.type === "text" && typeof field.options["max"] === "number"

@@ -9,7 +9,6 @@ use super::{Action, ActionEntry, ActionMeta, Read, ReadEntry, ReadMeta};
 use crate::admin::resource::{LeafSlot, Resource};
 use crate::audit::TargetKind;
 use crate::auth::ExtensionCapability;
-use crate::schema::Label;
 
 /// An extension: a namespace and what it registers under it.
 ///
@@ -20,14 +19,14 @@ use crate::schema::Label;
 ///     const NAMESPACE: &'static str = "shop";
 ///     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 ///
-///     fn label() -> Label {
-///         Label::new("Shop").with("nl", "Winkel")
+///     fn label() -> &'static str {
+///         "Shop"
 ///     }
 ///
 ///     fn register(ext: &mut ExtensionBuilder) {
 ///         ext.table("shop_variants")
-///             .capability(MANAGE, Label::new("Manage variants").with("nl", "Varianten beheren"))
-///             .audit_code("shop.variant_created", Label::new("Created a variant").with("nl", "Variant gemaakt"))
+///             .capability(MANAGE, "Manage variants")
+///             .audit_code("shop.variant_created", "Created a variant")
 ///             .action::<CreateVariant>();
 ///     }
 /// }
@@ -42,8 +41,8 @@ pub trait Extension: 'static {
     const NAMESPACE: &'static str;
     /// The extension's crate version: `env!("CARGO_PKG_VERSION")` in the extension's crate.
     const VERSION: &'static str;
-    /// The extension's name in the admin, in English and Dutch.
-    fn label() -> Label;
+    /// The extension's name in the admin: the source text, which `lang/<locale>.json` translates.
+    fn label() -> &'static str;
     /// Registers what the extension adds.
     fn register(ext: &mut ExtensionBuilder);
 }
@@ -57,10 +56,10 @@ pub struct ExtensionBuilder {
     namespace: &'static str,
     actions: Vec<(ActionMeta, EntryOf<ActionEntry>)>,
     reads: Vec<(ReadMeta, EntryOf<ReadEntry>)>,
-    messages: Vec<(&'static str, Label)>,
-    capabilities: Vec<(ExtensionCapability, Label)>,
-    audit_codes: Vec<(&'static str, Label)>,
-    target_kinds: Vec<(TargetKind, Label)>,
+    messages: Vec<(&'static str, String)>,
+    capabilities: Vec<(ExtensionCapability, String)>,
+    audit_codes: Vec<(&'static str, String)>,
+    target_kinds: Vec<(TargetKind, String)>,
     resources: Vec<Resource>,
     slots: Vec<LeafSlot>,
     tables: Vec<&'static str>,
@@ -104,7 +103,7 @@ impl ExtensionBuilder {
 
     /// A message key the extension's actions use in their problems (`shop.sku.taken`), with its
     /// text.
-    pub fn message(&mut self, key: &'static str, text: impl Into<Label>) -> &mut Self {
+    pub fn message(&mut self, key: &'static str, text: impl Into<String>) -> &mut Self {
         self.messages.push((key, text.into()));
         self
     }
@@ -114,21 +113,21 @@ impl ExtensionBuilder {
     pub fn capability(
         &mut self,
         capability: ExtensionCapability,
-        label: impl Into<Label>,
+        label: impl Into<String>,
     ) -> &mut Self {
         self.capabilities.push((capability, label.into()));
         self
     }
 
     /// An audit code of the extension's actions (`shop.variant_created`), with its label.
-    pub fn audit_code(&mut self, code: &'static str, label: impl Into<Label>) -> &mut Self {
+    pub fn audit_code(&mut self, code: &'static str, label: impl Into<String>) -> &mut Self {
         self.audit_codes.push((code, label.into()));
         self
     }
 
     /// An audit target kind of the extension's actions (`TargetKind::extension("shop.variant")`),
     /// with its label.
-    pub fn target_kind(&mut self, kind: TargetKind, label: impl Into<Label>) -> &mut Self {
+    pub fn target_kind(&mut self, kind: TargetKind, label: impl Into<String>) -> &mut Self {
         self.target_kinds.push((kind, label.into()));
         self
     }
@@ -157,7 +156,7 @@ impl ExtensionBuilder {
 #[derive(Clone, Debug)]
 pub(crate) struct RegisteredExtension {
     type_id: TypeId,
-    label: Label,
+    label: &'static str,
     version: &'static str,
     builder: ExtensionBuilder,
 }
@@ -298,14 +297,14 @@ fn is_single(key: &str, namespace: &str) -> bool {
 #[derive(Debug)]
 pub(crate) struct ExtensionInfo {
     pub(crate) namespace: &'static str,
-    pub(crate) label: Label,
+    pub(crate) label: &'static str,
     pub(crate) version: &'static str,
     pub(crate) actions: Vec<ActionMeta>,
     pub(crate) reads: Vec<ReadMeta>,
-    pub(crate) messages: Vec<(&'static str, Label)>,
-    pub(crate) capabilities: Vec<(ExtensionCapability, Label)>,
-    pub(crate) audit_codes: Vec<(&'static str, Label)>,
-    pub(crate) target_kinds: Vec<(TargetKind, Label)>,
+    pub(crate) messages: Vec<(&'static str, String)>,
+    pub(crate) capabilities: Vec<(ExtensionCapability, String)>,
+    pub(crate) audit_codes: Vec<(&'static str, String)>,
+    pub(crate) target_kinds: Vec<(TargetKind, String)>,
     pub(crate) resources: Vec<Resource>,
     pub(crate) slots: Vec<LeafSlot>,
     pub(crate) tables: Vec<&'static str>,
@@ -403,7 +402,7 @@ impl Extensions {
                     let builder = &registered.builder;
                     ExtensionInfo {
                         namespace: builder.namespace,
-                        label: registered.label.clone(),
+                        label: registered.label,
                         version: registered.version,
                         actions: builder.actions.iter().map(|(meta, _)| *meta).collect(),
                         reads: builder.reads.iter().map(|(meta, _)| *meta).collect(),

@@ -1,4 +1,4 @@
-//! `AdminHttp`: the routes R1 to R7 under `/admin`, in one route file without a middleware group,
+//! `AdminHttp`: the routes R1 to R8 under `/admin`, in one route file without a middleware group,
 //! inside the route domain of the admin's host and behind `AdminOrigin`.
 //!
 //! | # | Route | Answer |
@@ -10,6 +10,7 @@
 //! | R5 | `POST /admin/api/session/{op}` | The session operations outside the dispatcher |
 //! | R6 | any other method or path under `/admin/api/` | 404 with the JSON error body |
 //! | R7 | `GET /admin` and `GET /admin/{*path}` | The shell document |
+//! | R8 | `GET /admin/texts/{tag}-{digest}.json` | The admin's texts in one language |
 //!
 //! No framework session, cookie encryption or CSRF token is involved: the defence against
 //! cross-site requests is the `Origin` check of the JSON endpoints with the session cookie's
@@ -34,8 +35,10 @@ use super::loaders::{self, LoadCx, Loaded};
 use super::screens::{self, Screen};
 use super::shell;
 use crate::action::{Dispatcher, Error, ErrorData, ErrorKind, Principal, ReadRegistry, Runtime};
+use crate::auth::AdminLanguage;
 use crate::auth::session::{COOKIE, as_signed_in, cleared_cookie};
 use crate::auth::{AdminSessions, CurrentUser, InvitationState, SignIn, UiStateSet};
+use crate::language::Languages;
 use crate::site::AdminOrigin;
 
 /// The response header that carries the admin version.
@@ -51,6 +54,8 @@ pub(crate) struct AdminState {
     pub(crate) poll_interval_ms: u32,
     /// The registered extensions' namespaces with their resources' names.
     pub(crate) resources: Vec<(&'static str, Vec<&'static str>)>,
+    /// The languages the admin offers, with their texts.
+    pub(crate) languages: Arc<Languages>,
 }
 
 impl AdminState {
@@ -60,6 +65,7 @@ impl AdminState {
         admin_origin: &str,
         poll_interval_ms: u32,
         resources: Vec<(&'static str, Vec<&'static str>)>,
+        languages: Arc<Languages>,
     ) -> AdminState {
         let facts = BundleFacts::of(&bundle);
         let bundle_version = facts.version.clone().unwrap_or_else(|| "0".repeat(16));
@@ -71,6 +77,7 @@ impl AdminState {
             admin_origin: admin_origin.to_owned(),
             poll_interval_ms,
             resources,
+            languages,
         }
     }
 
@@ -82,7 +89,7 @@ impl AdminState {
     }
 }
 
-/// Registers the state and the routes R1 to R7.
+/// Registers the state and the routes R1 to R8.
 pub(crate) fn register(app: &mut laravel::container::Registrar, state: AdminState) {
     if !state.facts.version.is_some() {
         tracing::error!(target: "oxleaf", "{}", shell::NOT_BUILT);
@@ -98,6 +105,7 @@ pub(crate) fn register(app: &mut laravel::container::Registrar, state: AdminStat
 
 fn routes(router: &mut laravel::routing::Router) {
     router.get("/admin/_static/{*path}", static_file);
+    router.get("/admin/texts/{file}", texts);
     router
         .middleware(crate::editorial::CatchUpSchedules)
         .group(admin_routes);
@@ -235,6 +243,45 @@ async fn static_file(request: Request) -> Response {
         Ok(state) => super::statics::serve(&state.bundle, &request),
         Err(error) => crate::install::error_response(&error),
     }
+}
+
+/// R8: the admin's texts in one language, `{tag}-{digest}.json`. Another digest, of a page that was
+/// opened before a deploy, gets the current texts uncached, so it can still switch language.
+async fn texts(request: Request) -> Response {
+    let Ok(state) = state().await else {
+        return crate::install::error_response(&Error::internal());
+    };
+    let file = last_segment(request.uri());
+    let found = file
+        .strip_suffix(".json")
+        .and_then(|name| name.rsplit_once('-'))
+        .and_then(|(tag, digest)| {
+            let language = state.languages.find(&AdminLanguage::parse(tag)?)?;
+            Some((language, digest == language.digest()))
+        });
+    let Some((language, current)) = found else {
+        return Response::new("Not Found")
+            .with_status(404)
+            .with_header(header::CONTENT_TYPE, "text/plain; charset=utf-8");
+    };
+    let (_, gzip) = super::statics::accepted_encodings(request.header(header::ACCEPT_ENCODING));
+    let response = if gzip && !language.texts_gzip().is_empty() {
+        Response::new(language.texts_gzip().to_vec()).with_header(header::CONTENT_ENCODING, "gzip")
+    } else {
+        Response::new(language.texts_json().to_owned())
+    };
+    response
+        .with_header(header::VARY, "Accept-Encoding")
+        .with_header(header::CONTENT_TYPE, "application/json")
+        .with_header(
+            header::CACHE_CONTROL,
+            if current {
+                "public, max-age=31536000, immutable"
+            } else {
+                "no-store"
+            },
+        )
+        .with_header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
 }
 
 /// R6, and every method but `POST` on R2 to R5.
@@ -712,57 +759,21 @@ async fn document(request: Request) -> Response {
         .with_header(header::VARY, COLOR_SCHEME_HINT)
 }
 
-/// What a document request says about the browser: its preferred admin language and colour
-/// scheme. A session's own settings win over both.
-#[derive(Clone, Copy, Debug)]
+/// What a document request says about the browser: the languages it accepts and its colour scheme.
+/// A session's own settings win over both.
+#[derive(Clone, Debug)]
 struct Prefs {
-    language: &'static str,
+    languages: Option<String>,
     scheme: &'static str,
 }
 
 impl Prefs {
     fn of(request: &Request) -> Prefs {
         Prefs {
-            language: accept_language(request.header(header::ACCEPT_LANGUAGE)),
+            languages: request.header(header::ACCEPT_LANGUAGE).map(str::to_owned),
             scheme: color_scheme(request.header(COLOR_SCHEME_HINT)),
         }
     }
-}
-
-/// The admin language an `Accept-Language` header asks for: among the ranges whose primary subtag
-/// is `en` or `nl`, the one with the highest quality value, the earlier one on a tie; English
-/// otherwise.
-fn accept_language(header: Option<&str>) -> &'static str {
-    let mut best: Option<(&'static str, f32)> = None;
-    for range in header.unwrap_or_default().split(',') {
-        let mut parts = range.split(';');
-        let tag = parts.next().unwrap_or_default().trim();
-        let primary = tag.split('-').next().unwrap_or_default();
-        let language = if primary.eq_ignore_ascii_case("nl") {
-            "nl"
-        } else if primary.eq_ignore_ascii_case("en") {
-            "en"
-        } else {
-            continue;
-        };
-        let quality = parts
-            .filter_map(|parameter| {
-                let (name, value) = parameter.split_once('=')?;
-                name.trim()
-                    .eq_ignore_ascii_case("q")
-                    .then(|| value.trim().parse::<f32>().ok())
-                    .flatten()
-            })
-            .next()
-            .unwrap_or(1.0);
-        if quality <= 0.0 {
-            continue;
-        }
-        if best.is_none_or(|(_, highest)| quality > highest) {
-            best = Some((language, quality));
-        }
-    }
-    best.map_or("en", |(language, _)| language)
 }
 
 /// The colour scheme a `Sec-CH-Prefers-Color-Scheme` header reports: `dark` or `light`, and
@@ -866,10 +877,14 @@ async fn render(
         None => Value::Null,
     };
     let language = match session["user"]["admin_language"].as_str() {
-        Some("nl") => "nl",
-        Some(_) => "en",
-        None => prefs.language,
+        Some(tag) => state.languages.of(&AdminLanguage::new(tag)),
+        None => state.languages.negotiate(prefs.languages.as_deref()),
     };
+    let languages: Vec<Value> = state
+        .languages
+        .iter()
+        .map(|language| json!({ "tag": language.tag(), "texts": language.texts_url() }))
+        .collect();
     let theme = match session["user"]["theme"].as_str() {
         Some("light") => "light",
         Some("dark") => "dark",
@@ -878,7 +893,8 @@ async fn render(
     let boot = json!({
         "admin_version": state.admin_version,
         "app_name": crate::site::app_name(),
-        "language": language,
+        "language": language.tag(),
+        "languages": languages,
         "theme": theme,
         "poll_interval_ms": state.poll_interval_ms,
         "session": session,

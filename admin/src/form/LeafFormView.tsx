@@ -14,7 +14,7 @@ import {
 import { clsx } from "clsx";
 import { ArrowDown, ArrowRight, CircleAlert, Globe } from "lucide-react";
 import { contentTypeOf, type FieldDescription } from "../data/schema";
-import { pickLabel, t, tMessage, useLanguage } from "../i18n";
+import { t, tMessage, useLanguage } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { Tabs } from "../ui/Tabs";
 import {
@@ -70,7 +70,7 @@ function ErrorSummary({
   isElsewhere: (path: FieldPath) => boolean;
   idPrefix: string;
 }) {
-  const language = useLanguage();
+  useLanguage();
   const headingId = useId();
   const action = useFormState(form, (state) => state.summary);
   const focus = useFormState(form, (state) => state.summaryFocus);
@@ -97,7 +97,7 @@ function ErrorSummary({
     const resolves = isSlugPath(problem.path) || toFormName(problem.path, form.values) !== null;
     const labels = isSlugPath(problem.path)
       ? [t("leaf.slug")]
-      : pathLabels(problem.path, form.schema, form.contentType, language, form.values.fields);
+      : pathLabels(problem.path, form.schema, form.contentType, form.values.fields);
     const text = resolves ? `${labels.join(" › ")}: ${message}` : `${title}: ${message}`;
     return { text, resolves };
   };
@@ -236,7 +236,7 @@ export function LeafFormView({
   notices,
   afterTitle,
 }: LeafFormViewProps) {
-  const language = useLanguage();
+  useLanguage();
   const type = contentTypeOf(form.schema, form.contentType);
   const fields = useMemo(() => type?.fields ?? [], [type]);
   const ownTabs = type?.tabs ?? [];
@@ -358,7 +358,7 @@ export function LeafFormView({
                     panel: list(fields),
                   };
                 }
-                const label = pickLabel(candidate.label, language);
+                const label = candidate.label;
                 const n = countOf(candidate.handle);
                 return {
                   value: candidate.handle,

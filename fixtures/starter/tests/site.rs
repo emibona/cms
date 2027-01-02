@@ -18,7 +18,7 @@ async fn editor_creates_a_folder(app: Application) -> laravel::Result<()> {
             id: None,
             name: user.name.clone(),
             email: user.email.clone(),
-            admin_language: AdminLanguage::En,
+            admin_language: AdminLanguage::new("en"),
             password: Some("correct-horse-battery".to_owned()),
             status: UserStatus::Active,
             assignments: vec![AssignmentInput {

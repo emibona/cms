@@ -488,3 +488,59 @@ async fn ac_starter_30_the_agent_documents_name_only_commands_the_catalogue_list
     assert!(named > 0, "the documents name no command");
     assert!(unknown.is_empty(), "not in the catalogue: {unknown:?}");
 }
+
+/// A base path for one run whose `lang` directory holds `dutch`; the caller removes it.
+fn base_path_with(name: &str, dutch: &str) -> std::path::PathBuf {
+    let base = std::env::temp_dir().join(format!("oxleaf-lang-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(base.join("lang")).expect("created");
+    std::fs::write(base.join("lang/nl.json"), dutch).expect("written");
+    base
+}
+
+#[laravel::test]
+async fn ac_lang_28_the_starter_is_translated_and_a_gap_is_found() {
+    oxleaf::testing::skip_unless_db!(oxleaf::testing::Db::Sqlite);
+    let app = starter().await;
+    let file = std::fs::read_to_string(starter_dir().join("lang/nl.json")).expect("read");
+    let mut texts: serde_json::Map<String, Value> = serde_json::from_str(&file).expect("JSON");
+    texts.remove("Published at").expect("translated");
+    texts["News"] = json!("");
+    let gaps = Value::Object(texts).to_string();
+
+    let mut reports = Vec::new();
+    for (name, dutch) in [("whole", &file), ("gaps", &gaps)] {
+        let base = base_path_with(name, dutch);
+        let output = app
+            .bin("starter")
+            .args(&["oxleaf:lang:check", "--json"])
+            .env("APP_BASE_PATH", base.to_str().expect("a path"))
+            .env("DATABASE_URL", "sqlite:///no/such/directory/db.sqlite")
+            .run()
+            .await;
+        std::fs::remove_dir_all(&base).expect("removed");
+        let report: Value = serde_json::from_str(&output.stdout).expect("JSON");
+        reports.push((output.exit_code, report["languages"][0].clone()));
+    }
+
+    let (exit_code, dutch) = &reports[0];
+    assert_eq!(*exit_code, 0, "{dutch}");
+    assert_eq!(
+        *dutch,
+        json!({ "language": "nl", "labels": [], "admin_texts": [] })
+    );
+    let (exit_code, dutch) = &reports[1];
+    assert_eq!(*exit_code, 10, "{dutch}");
+    let missing: Vec<(&Value, &Value)> = dutch["labels"]
+        .as_array()
+        .expect("labels")
+        .iter()
+        .map(|label| (&label["text"], &label["used_by"]))
+        .collect();
+    assert_eq!(
+        missing,
+        [
+            (&json!("News"), &json!("main.news")),
+            (&json!("Published at"), &json!("article.published_at")),
+        ]
+    );
+}

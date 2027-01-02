@@ -54,7 +54,7 @@ import {
   type SchemaDescription,
 } from "../data/schema";
 import { useSession } from "../data/session";
-import { pickLabel, t, tEnum, type Language, useLanguage } from "../i18n";
+import { t, tEnum, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery } from "../lib/media";
 import { isShortcut, shortcutText } from "../lib/shortcuts";
 import { Banner } from "../ui/Banner";
@@ -112,10 +112,10 @@ function siteName(schema: SchemaDescription | null, handle: string): string {
 }
 
 /** A content type's label in the admin language. */
-function typeName(schema: SchemaDescription | null, handle: string, language: Language): string {
+function typeName(schema: SchemaDescription | null, handle: string): string {
   if (schema === null) return handle;
   const type = contentTypeOf(schema, handle);
-  return type === null ? handle : pickLabel(type.label, language);
+  return type === null ? handle : type.label;
 }
 
 /** Opens an admin URL in a new tab, as a link with `target="_blank"` does. */
@@ -170,7 +170,7 @@ function PaletteBody({
   const session = useSession();
   const router = useAdminRouter();
   const place = useCurrentSite();
-  const language = useLanguage();
+  useLanguage();
   const switchSite = useSwitchSite();
   const signOut = useSignOut();
   const baseId = useId();
@@ -331,7 +331,7 @@ function PaletteBody({
       if (panel.kind !== "list" || panel.content_type === null) continue;
       if (!viewable.has(panel.handle) || !mayInPanel(session, site, panel.handle, "edit")) continue;
       const type = panel.content_type;
-      add(`add-${panel.handle}`, t("list.add", { type: typeName(schema, type, language) }), () => {
+      add(`add-${panel.handle}`, t("list.add", { type: typeName(schema, type) }), () => {
         onClose(true);
         void router
           .screenProps("panel", { site, panel: panel.handle }, ["parent"])
@@ -347,13 +347,9 @@ function PaletteBody({
     }
     for (const tree of treeAdds) {
       if (!viewable.has(tree.panel)) continue;
-      add(
-        `add-${tree.panel}`,
-        t("list.add", { type: typeName(schema, tree.type, language) }),
-        () => {
-          go(createUrl(site, tree.type, { leaf: tree.root }));
-        },
-      );
+      add(`add-${tree.panel}`, t("list.add", { type: typeName(schema, tree.type) }), () => {
+        go(createUrl(site, tree.type, { leaf: tree.root }));
+      });
     }
     if (hasCapability(session, "assets.upload")) {
       add("upload", t("search.uploadAssets"), () => {
@@ -418,7 +414,7 @@ function PaletteBody({
         list.push({
           kind: "panel",
           id: `panel:${handle}:${panel.handle}`,
-          label: pickLabel(panel.label, language),
+          label: panel.label,
           site: scope === "all" ? where.site.name : null,
           href: `/admin/sites/${handle}/panels/${panel.handle}`,
           icon: panelIcon(schema, panel),
@@ -639,7 +635,6 @@ function PaletteBody({
                   option={option}
                   active={option === current}
                   schema={schema}
-                  language={language}
                   phone={phone}
                   elsewhere={
                     option.kind === "leaf" && (scope === "all" || option.hit.site !== site)
@@ -742,7 +737,6 @@ function Option({
   option,
   active,
   schema,
-  language,
   phone,
   elsewhere,
   onPointer,
@@ -752,7 +746,6 @@ function Option({
   option: PaletteOption;
   active: boolean;
   schema: SchemaDescription | null;
-  language: Language;
   phone: boolean;
   /** A leaf that may be of another site than the current one, which a phone then names. */
   elsewhere: boolean;
@@ -766,7 +759,7 @@ function Option({
     case "leaf": {
       const { hit } = option;
       main = hit.title === "" ? t("common.untitled") : hit.title;
-      const type = typeName(schema, hit.content_type, language);
+      const type = typeName(schema, hit.content_type);
       const site = siteName(schema, hit.site);
       const second = phone ? (elsewhere ? site : null) : hit.path;
       detail = second === null ? type : t("search.typePath", { type, path: second });

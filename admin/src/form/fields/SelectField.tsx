@@ -1,11 +1,11 @@
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { SelectControl } from "../../ui/SelectControl";
 import { useControlProps, useFieldValue, useRenderProbe } from "../Field";
 import type { FieldProps } from "../registry";
 
 interface Option {
   value: string;
-  label: { en: string } & Partial<Record<string, string>>;
+  label: string;
 }
 
 /**
@@ -16,11 +16,11 @@ export function SelectField(props: FieldProps) {
   useRenderProbe(props.name, "SelectField");
   const { value, setValue } = useFieldValue(props);
   const control = useControlProps(props);
-  const language = useLanguage();
+  useLanguage();
   const options = ((props.field.options["options"] as readonly Option[] | undefined) ?? []).map(
     (option) => ({
       value: option.value,
-      label: pickLabel(option.label, language),
+      label: option.label,
     }),
   );
   const clearable = props.field.options["nullable"] === true && !props.field.required;

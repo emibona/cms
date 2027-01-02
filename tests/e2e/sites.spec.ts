@@ -549,7 +549,7 @@ test(
     await loginAs(page, "tess");
     await openEditor(page, leafUrl("leaf.about", "demo-nl"), "Over ons");
     const block = page.getByRole("group", { name: /^Tekst: New paragraph\./ });
-    const body = block.getByRole("textbox", { name: "Body" });
+    const body = block.getByRole("textbox", { name: "Tekst" });
     await expect(body).toHaveAccessibleDescription(/Niet vertaald/);
 
     await body.click();
@@ -559,7 +559,7 @@ test(
     // The block's summary is its text, so its group now has the new name.
     const typed = page
       .getByRole("group", { name: /^Tekst: Nieuwe alinea\./ })
-      .getByRole("textbox", { name: "Body" });
+      .getByRole("textbox", { name: "Tekst" });
     await expect(typed).toBeVisible();
     await expect(typed).not.toHaveAccessibleDescription(/Niet vertaald/);
     await page.getByRole("button", { name: "Opslaan", exact: true }).click();

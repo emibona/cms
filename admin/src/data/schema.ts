@@ -1,12 +1,9 @@
-// The schema description: the output of `schema_describe`, read once after boot and kept for the
-// lifetime of the document. Every panel, column, label and content type the admin shows comes
+// The schema description: the output of `schema_describe`, read after boot and again after a
+// language switch, with its labels in the admin language. Every panel, column, label and content type the admin shows comes
 // from it.
 
 import { createContext, useContext } from "react";
 import type { ReadSchemaDescribeOutput } from "./contract.gen";
-
-/** A label per admin language; English is always present. */
-export type Labels = Readonly<{ en: string } & Partial<Record<string, string>>>;
 
 export type SiteView = ReadSchemaDescribeOutput.SiteView;
 export type SiteGroupView = ReadSchemaDescribeOutput.SiteGroupView;
@@ -15,8 +12,8 @@ export type SiteGroupView = ReadSchemaDescribeOutput.SiteGroupView;
 export interface FieldDescription {
   handle: string;
   type: string;
-  label: Labels;
-  help: Labels | null;
+  label: string;
+  help: string | null;
   required: boolean;
   shared: boolean;
   indexed: boolean;
@@ -30,15 +27,15 @@ export interface FieldDescription {
 /** A tab of a content type's edit form. */
 export interface TabDescription {
   handle: string;
-  label: Labels;
+  label: string;
 }
 
 /** One content type. */
 export interface ContentTypeDescription {
   handle: string;
   icon?: string | null;
-  label: Labels;
-  label_plural: Labels;
+  label: string;
+  label_plural: string;
   /** The content types a leaf of this type may have as children. */
   children: readonly string[];
   routable: boolean;
@@ -53,9 +50,9 @@ export interface ContentTypeDescription {
 /** One block type. */
 export interface BlockDescription {
   handle: string;
-  label: Labels;
-  label_plural: Labels;
-  help: Labels | null;
+  label: string;
+  label_plural: string;
+  help: string | null;
   icon: string | null;
   fields: readonly FieldDescription[];
 }
@@ -63,7 +60,7 @@ export interface BlockDescription {
 /** One field group: the fields of an embedded struct or of a list item. */
 export interface GroupDescription {
   handle: string;
-  label: Labels;
+  label: string;
   fields: readonly FieldDescription[];
 }
 
@@ -79,7 +76,7 @@ export type PanelKind = "list" | "tree" | "single";
 export interface PanelDescription {
   handle: string;
   kind: PanelKind;
-  label: Labels;
+  label: string;
   /** The name of its icon; absent when the panel declares none. */
   icon?: string;
   columns: readonly string[];
@@ -92,7 +89,7 @@ export interface PanelDescription {
 
 /** A heading of the sidebar with its panels. */
 export interface PanelSection {
-  heading: Labels;
+  heading: string;
   panels: readonly PanelDescription[];
 }
 

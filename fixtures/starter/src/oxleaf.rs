@@ -16,6 +16,8 @@ pub(crate) const SITES: &[&str] = &["en", "nl"];
 
 /// What this site registers. Everything here is fixed at boot.
 pub fn configure(ox: &mut Oxleaf) {
+    ox.admin_languages(["en", "nl"]);
+
     ox.content_type::<Page>();
     ox.content_type::<Article>();
     ox.content_type::<Category>();
@@ -49,10 +51,8 @@ pub fn configure(ox: &mut Oxleaf) {
         group.panels(
             "Content",
             [
-                Panel::tree(Label::new("Pages").with("nl", "Pagina's"))
-                    .from("/")
-                    .exclude([news, categories]),
-                Panel::list(Label::new("News").with("nl", "Nieuws"))
+                Panel::tree("Pages").from("/").exclude([news, categories]),
+                Panel::list("News")
                     .from(news)
                     .content_type::<Article>()
                     .sort_by("-published_at")
@@ -62,14 +62,14 @@ pub fn configure(ox: &mut Oxleaf) {
         group.panels(
             "Data",
             [
-                Panel::list(Label::new("Categories").with("nl", "Categorieën"))
+                Panel::list("Categories")
                     .from(categories)
                     .content_type::<Category>()
                     .sort_by("title"),
-                Panel::single(Label::new("Main menu").with("nl", "Hoofdmenu"))
+                Panel::single("Main menu")
                     .icon("list-tree")
                     .leaf("/_data/main-menu"),
-                Panel::single(Label::new("Settings").with("nl", "Instellingen"))
+                Panel::single("Settings")
                     .icon("sliders-horizontal")
                     .leaf("/_data/settings"),
             ],

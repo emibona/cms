@@ -9,7 +9,7 @@ import {
   type SchemaDescription,
   stringOption,
 } from "../data/schema";
-import { pickLabel, t } from "../i18n";
+import { t } from "../i18n";
 import { formatDate, formatDateTime, formatNumber } from "../i18n/format";
 import { equal } from "../lib/equal";
 import { blockSummary, itemSummary, richTextPlain } from "./blocks/summary";
@@ -48,7 +48,6 @@ export type FieldDiff =
     }
   | { kind: "group"; label: string; fields: FieldDiff[] };
 
-type Language = "en" | "nl";
 type Json = Record<string, unknown>;
 
 function isObject(value: unknown): value is Json {
@@ -130,25 +129,15 @@ function linkTarget(value: Json, refs: RefStore): string {
   return typeof raw === "string" ? raw : "";
 }
 
-function optionLabel(field: FieldDescription, value: unknown, language: Language): string {
+function optionLabel(field: FieldDescription, value: unknown): string {
   const options =
-    (field.options["options"] as readonly { value: string; label: { en: string } }[] | undefined) ??
-    [];
+    (field.options["options"] as readonly { value: string; label: string }[] | undefined) ?? [];
   const option = options.find((candidate) => candidate.value === value);
-  return option === undefined
-    ? typeof value === "string"
-      ? value
-      : ""
-    : pickLabel(option.label, language);
+  return option === undefined ? (typeof value === "string" ? value : "") : option.label;
 }
 
 /** A value as the compare view shows it. */
-function formatted(
-  field: FieldDescription,
-  value: unknown,
-  refs: RefStore,
-  language: Language,
-): string {
+function formatted(field: FieldDescription, value: unknown, refs: RefStore): string {
   if (value === null || value === undefined) return "";
   switch (field.type) {
     case "number":
@@ -159,7 +148,7 @@ function formatted(
       if (typeof value !== "string") return "";
       return field.options["precision"] === "date" ? formatDate(value) : formatDateTime(value);
     case "select":
-      return optionLabel(field, value, language);
+      return optionLabel(field, value);
     case "relation":
       return leafTitle(value, refs);
     case "link": {
@@ -182,16 +171,11 @@ function formatted(
 }
 
 /** The files, tags or related items of a value, in their order. */
-function chosen(
-  field: FieldDescription,
-  value: unknown,
-  refs: RefStore,
-  language: Language,
-): DiffItem[] {
+function chosen(field: FieldDescription, value: unknown, refs: RefStore): DiffItem[] {
   if (value === null || value === undefined) return [];
   return (Array.isArray(value) ? (value as unknown[]) : [value]).map((entry) => {
     const key = typeof entry === "string" ? entry : "";
-    if (field.type === "multi-select") return { key, text: optionLabel(field, entry, language) };
+    if (field.type === "multi-select") return { key, text: optionLabel(field, entry) };
     if (field.type === "relation") return { key, text: leafTitle(entry, refs) };
     const summary = refs.assets.get(key);
     return {
@@ -244,7 +228,6 @@ function blocksDiff(
   to: unknown,
   schema: SchemaDescription,
   refs: RefStore,
-  language: Language,
 ): FieldDiff {
   const list = field.type === "list";
   const group = list ? groupOf(schema, stringOption(field, "group")) : null;
@@ -253,13 +236,13 @@ function blocksDiff(
   const describe = (item: StoredItem) => {
     if (list) {
       return {
-        block: group === null ? "" : pickLabel(group.label, language),
+        block: group === null ? "" : group.label,
         summary: group === null ? "" : itemSummary(item, group),
       };
     }
     const block = blockOf(schema, String(item["_type"]));
     return {
-      block: block === null ? String(item["_type"]) : pickLabel(block.label, language),
+      block: block === null ? String(item["_type"]) : block.label,
       summary: blockSummary(item as StoredBlock, schema, refs),
     };
   };
@@ -314,9 +297,8 @@ function diffOf(
   to: unknown,
   schema: SchemaDescription,
   refs: RefStore,
-  language: Language,
 ): FieldDiff {
-  const label = pickLabel(field.label, language);
+  const label = field.label;
   switch (field.type) {
     case "text":
     case "email":
@@ -324,7 +306,7 @@ function diffOf(
       return textDiff(label, textOf(field, from), textOf(field, to));
     case "blocks":
     case "list":
-      return blocksDiff(field, label, from, to, schema, refs, language);
+      return blocksDiff(field, label, from, to, schema, refs);
     case "struct": {
       const group = groupOf(schema, stringOption(field, "group"));
       const before = isObject(from) ? from : {};
@@ -333,7 +315,7 @@ function diffOf(
         kind: "group",
         label,
         fields: (group?.fields ?? []).map((nested) =>
-          diffOf(nested, before[nested.handle], after[nested.handle], schema, refs, language),
+          diffOf(nested, before[nested.handle], after[nested.handle], schema, refs),
         ),
       };
     }
@@ -346,15 +328,15 @@ function diffOf(
         return {
           kind: "items",
           label,
-          from: chosen(field, from, refs, language),
-          to: chosen(field, to, refs, language),
+          from: chosen(field, from, refs),
+          to: chosen(field, to, refs),
         };
       }
       return {
         kind: "value",
         label,
-        from: formatted(field, from, refs, language),
-        to: formatted(field, to, refs, language),
+        from: formatted(field, from, refs),
+        to: formatted(field, to, refs),
       };
   }
 }
@@ -369,7 +351,6 @@ export function compareDocuments(
   schema: SchemaDescription,
   contentType: string,
   refs: RefStore,
-  language: Language,
 ): { field: string; changed: boolean; diff: FieldDiff }[] {
   const fields = contentTypeOf(schema, contentType)?.fields ?? [];
   return fields.map((field) => {
@@ -377,7 +358,7 @@ export function compareDocuments(
     return {
       field: field.handle,
       changed: from !== null && !equal(before, to[field.handle]),
-      diff: diffOf(field, before, to[field.handle], schema, refs, language),
+      diff: diffOf(field, before, to[field.handle], schema, refs),
     };
   });
 }

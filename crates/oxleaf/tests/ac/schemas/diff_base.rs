@@ -704,7 +704,7 @@ pub mod rating_required_number {
     }
 }
 
-/// The variant "`title` with `#[label(en = "Headline")]`, and a panel
+/// The variant "`title` with `#[label("Headline")]`, and a panel
 /// `Panel::tree("Posts").from("/")` added to the group `main`".
 pub mod headline_and_panel {
     use oxleaf::prelude::*;
@@ -715,7 +715,7 @@ pub mod headline_and_panel {
     #[content_type(children(Post))]
     pub struct Post {
         #[field(required, max = 120)]
-        #[label(en = "Headline")]
+        #[label("Headline")]
         pub title: String,
         #[field(multiline, max = 300)]
         pub summary: String,

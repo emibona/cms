@@ -1,24 +1,25 @@
-// The admin's translations: the only way to get text. The two bundles are separate chunks; only the
-// active one is loaded, the other on a language switch.
+// The admin's translations: the only way to get text. The server composes the complete texts of each
+// language the site offers; only those of the active one are loaded, the others on a switch.
 
 import { IntlMessageFormat } from "intl-messageformat";
 import { useSyncExternalStore } from "react";
+import { fetchJson } from "../data/transport";
 import type english from "./locales/en.json";
 
-/** Every key of the English bundle. */
+/** Every key of the English texts. */
 export type MessageKey = keyof typeof english;
-export type Language = "en" | "nl";
+/** A BCP 47 tag, such as `en` or `nl-BE`. */
+export type Language = string;
 export type Messages = Readonly<Record<MessageKey, string>>;
 export type MessageArgs = Readonly<Record<string, string | number | Date>>;
 
-type LocaleModule = { default: Messages };
+/** A language the site offers, with the URL of its texts. */
+export interface OfferedLanguage {
+  tag: Language;
+  texts: string;
+}
 
-/** How each bundle is loaded: a dynamic import, so each is a chunk of its own. */
-export const localeImporters: Record<Language, () => Promise<LocaleModule>> = {
-  en: () => import("./locales/en.json"),
-  nl: () => import("./locales/nl.json"),
-};
-
+let offered: readonly OfferedLanguage[] = [];
 let language: Language = "en";
 let messages: Messages | null = null;
 const loaded = new Map<Language, Messages>();
@@ -29,22 +30,45 @@ function notify(): void {
   for (const listener of listeners) listener();
 }
 
-/** Makes `bundle` the active bundle of `lang`. */
-export function setMessages(lang: Language, bundle: Messages): void {
+/** Sets the languages the site offers, in its order: `languages` of the boot payload. */
+export function setLanguages(languages: readonly OfferedLanguage[]): void {
+  offered = languages;
+}
+
+/** The languages the site offers, in its order. */
+export function offeredLanguages(): readonly Language[] {
+  return offered.map(({ tag }) => tag);
+}
+
+/** The `Intl` locale of the active language: its tag, and `en-GB` for plain English. */
+export function locale(): string {
+  return language === "en" ? "en-GB" : language;
+}
+
+/** The name of a language in itself, with a capital: "English", "Nederlands". */
+export function languageName(tag: Language): string {
+  const name = new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
+  return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+}
+
+/** Makes `texts` the active texts, those of `lang`. */
+export function setMessages(lang: Language, texts: Messages): void {
   language = lang;
-  messages = bundle;
-  loaded.set(lang, bundle);
+  messages = texts;
+  loaded.set(lang, texts);
   formats.clear();
   notify();
 }
 
-/** Loads the bundle of `lang`, once, and makes it active. */
+/** Loads the texts of `lang`, once, and makes them active. */
 export async function loadLocale(lang: Language): Promise<void> {
-  let bundle = loaded.get(lang);
-  if (bundle === undefined) {
-    bundle = (await localeImporters[lang]()).default;
+  let texts = loaded.get(lang);
+  if (texts === undefined) {
+    const url = offered.find(({ tag }) => tag === lang)?.texts;
+    if (url === undefined) throw new Error(`The admin does not offer the language ${lang}.`);
+    texts = (await fetchJson(url)) as Messages;
   }
-  setMessages(lang, bundle);
+  setMessages(lang, texts);
 }
 
 const switches = new Set<() => Promise<void>>();
@@ -58,7 +82,7 @@ export function afterLanguageSwitch(hook: () => Promise<void>): () => void {
 }
 
 /**
- * Applies a language without a reload: loads its chunk, swaps the bundle, sets `<html lang>`, then
+ * Applies a language without a reload: loads its texts, makes them active, sets `<html lang>`, then
  * runs the hooks of `afterLanguageSwitch` (the texts the server resolves in the language).
  */
 export async function setLanguage(lang: Language): Promise<void> {
@@ -112,24 +136,29 @@ const INLINE_ARGS: Readonly<Partial<Record<string, readonly string[]>>> = {
   "resource.slot.separate": ["plural"],
 };
 
+/** The languages that write a noun with a capital: German and Luxembourgish. */
+const CAPITAL_NOUNS: ReadonlySet<string> = new Set(["de", "lb"]);
+
 /**
  * A schema label as it reads mid-sentence: unchanged when the message starts with the argument or
- * the label's second character is upper case ("SEO", "OG image"); otherwise with its first
- * character lower-cased.
+ * the label's second character is upper case ("SEO", "OG image"), or in a language that writes its
+ * nouns with a capital; otherwise with its first character lower-cased.
  */
 export function inlineLabel(label: string, message: string, arg: string): string {
-  if (message.startsWith(`{${arg}}`)) return label;
+  if (message.startsWith(`{${arg}}`) || CAPITAL_NOUNS.has(language.split("-")[0] ?? "")) {
+    return label;
+  }
   const second = label.charAt(1);
   if (second !== "" && second === second.toUpperCase() && second !== second.toLowerCase()) {
     return label;
   }
-  return label.charAt(0).toLowerCase() + label.slice(1);
+  return label.charAt(0).toLocaleLowerCase(language) + label.slice(1);
 }
 
 function formatted(key: string, source: string, args?: MessageArgs): string {
   let format = formats.get(key);
   if (format === undefined) {
-    format = new IntlMessageFormat(source, language === "nl" ? "nl-NL" : "en-GB");
+    format = new IntlMessageFormat(source, locale());
     formats.set(key, format);
   }
   return String(format.format(args));
@@ -148,7 +177,7 @@ export function t(key: MessageKey, args?: MessageArgs): string {
   return formatted(key, source, values);
 }
 
-/** Whether the active bundle holds `key`. */
+/** Whether the active texts hold `key`. */
 export function hasKey(key: string): key is MessageKey {
   return messages !== null && Object.hasOwn(messages, key);
 }
@@ -167,7 +196,6 @@ export type EnumFamily =
   | "asset.type"
   | "trash.kind"
   | "theme"
-  | "language"
   | "panel.kind"
   | "error.kind";
 
@@ -185,8 +213,9 @@ export function enumKey(family: EnumFamily, value: string): string {
   return `${family}.${camelCase(value)}`;
 }
 
-/** The text of a wire value the server sends. */
-export function tEnum(family: EnumFamily, value: string): string {
+/** The text of a wire value the server sends; of an admin language, its name in itself. */
+export function tEnum(family: EnumFamily | "language", value: string): string {
+  if (family === "language") return languageName(value);
   const key = enumKey(family, value);
   return hasKey(key) ? t(key) : value;
 }
@@ -209,13 +238,4 @@ export function tMessage(key: string, args?: Readonly<Record<string, string | nu
   if (hasKey(key)) return t(key, args);
   const text = extensionMessages[key]?.text;
   return typeof text === "string" ? text : t("validation.invalid");
-}
-
-/** A schema label in the admin language: the language's value when present and not empty, else English. */
-export function pickLabel(
-  labels: Readonly<{ en: string } & Partial<Record<string, string>>>,
-  lang: Language,
-): string {
-  const value = labels[lang];
-  return value !== undefined && value.trim() !== "" ? value : labels.en;
 }

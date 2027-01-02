@@ -3,14 +3,13 @@
 //!
 //! ```text
 //! oxleaf:user --email <email> --name <name> [--role <role handle>] [--scope <site group or site handle>]...
-//!             [--language en|nl] [--password-stdin | --invite] [--json]
+//!             [--language <tag>] [--password-stdin | --invite] [--json]
 //! ```
 //!
 //! The command runs as `(System, Cli)` through `oxleaf::auth::provision`: no permission is
 //! checked, no mail is sent and no audit entry is written. Exit codes: 0 created, 2 invalid input
 //! (nothing stored), 7 validation failed (the error as JSON on standard error, nothing stored).
 
-use std::str::FromStr as _;
 use std::sync::Arc;
 
 use laravel::console::{Command, Console, clap};
@@ -20,6 +19,7 @@ use crate::action::{Error, ErrorKind};
 use crate::auth::password::{self, MAX_LENGTH, MIN_LENGTH};
 use crate::auth::provision::{self, ProvisionUser};
 use crate::auth::{AdminLanguage, AssignmentInput, PanelLimit, Roles, Scope, UserStatus};
+use crate::language::Languages;
 use crate::site::SiteRegistry;
 use crate::storage::Storage;
 
@@ -46,9 +46,9 @@ pub(crate) struct UserCommand {
     /// group].
     #[arg(long)]
     scope: Vec<String>,
-    /// The admin language: en or nl.
-    #[arg(long, default_value = "en")]
-    language: String,
+    /// The admin language: one the admin offers [default: the first one].
+    #[arg(long)]
+    language: Option<String>,
     /// Read the password as the first line of standard input.
     #[arg(long)]
     password_stdin: bool,
@@ -65,7 +65,9 @@ impl Command for UserCommand {
         let storage: Arc<dyn Storage> = laravel::resolve::<dyn Storage>().await?.into();
         let sites: Arc<SiteRegistry> = laravel::resolve::<SiteRegistry>().await?.into();
         let roles: Arc<Roles> = laravel::resolve::<Roles>().await?.into();
-        Ok(match self.run(console, &*storage, &sites, &roles).await {
+        let languages: Arc<Languages> = laravel::resolve::<Languages>().await?.into();
+        let created = self.run(console, &*storage, &sites, &roles, &languages);
+        Ok(match created.await {
             Ok(code) => code,
             Err(Failure::Usage(message)) => {
                 console.error(message);
@@ -106,9 +108,16 @@ impl UserCommand {
         storage: &dyn Storage,
         sites: &SiteRegistry,
         roles: &Roles,
+        languages: &Languages,
     ) -> Result<u8, Failure> {
-        let language = AdminLanguage::from_str(&self.language)
-            .map_err(|_| Failure::Usage(format!("unknown language: {}", self.language)))?;
+        let language = match &self.language {
+            None => languages.first().tag().clone(),
+            Some(tag) => languages
+                .find(&AdminLanguage::new(tag))
+                .ok_or_else(|| Failure::Usage(format!("unknown language: {tag}")))?
+                .tag()
+                .clone(),
+        };
         let role = match &self.role {
             Some(role) if roles.get(role).is_none() => {
                 return Err(Failure::Usage(format!("unknown role: {role}")));

@@ -12,7 +12,7 @@ use oxleaf::prelude::*;
 /// The home page of a brand: the root of its tree.
 #[derive(ContentType)]
 #[content_type(children(ContentPage, OverviewPage, LandingPage, LegalPage, ContactPage))]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct HomePage {
     /// The hero's heading.
     #[field(required, max = 80)]
@@ -33,7 +33,7 @@ pub struct HomePage {
 /// A content page; content pages nest.
 #[derive(ContentType)]
 #[content_type(children(ContentPage))]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct ContentPage {
     /// The introduction.
     #[field(multiline, max = 300)]
@@ -50,7 +50,7 @@ pub struct ContentPage {
 /// stories, which are its children.
 #[derive(ContentType)]
 #[content_type(children(NewsArticle, ProductCategory, Location, Event, Vacancy, Story))]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct OverviewPage {
     /// What the page lists.
     #[field(required)]
@@ -67,7 +67,7 @@ pub struct OverviewPage {
 
 /// A campaign page, optionally without the navigation.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct LandingPage {
     /// Whether the page hides the navigation.
     pub hide_navigation: bool,
@@ -81,7 +81,7 @@ pub struct LandingPage {
 
 /// A legal text: terms, privacy, cookies.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct LegalPage {
     /// The text.
     #[field(required)]
@@ -95,7 +95,7 @@ pub struct LegalPage {
 
 /// The contact page: departments and locations.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct ContactPage {
     /// The introduction.
     pub intro: RichText,
@@ -112,7 +112,7 @@ pub struct ContactPage {
 
 /// A news article.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct NewsArticle {
     /// The summary.
     #[field(multiline, max = 300)]
@@ -161,7 +161,7 @@ pub struct ProductCategory {
 
 /// A product.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct Product {
     /// The article number.
     #[field(required, max = 40)]
@@ -199,7 +199,7 @@ pub struct Product {
 
 /// A location: a shop or an office.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct Location {
     /// The address.
     pub address: Address,
@@ -222,7 +222,7 @@ pub struct Location {
 
 /// An event.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct Event {
     /// When it starts.
     #[field(required)]
@@ -245,7 +245,7 @@ pub struct Event {
 
 /// A vacancy.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct Vacancy {
     /// The department.
     #[field(required)]
@@ -270,7 +270,7 @@ pub struct Vacancy {
 
 /// A customer story.
 #[derive(ContentType)]
-#[tabs(content(en = "Content", nl = "Inhoud"), seo(en = "SEO"))]
+#[tabs(content = "Content", seo = "SEO")]
 pub struct Story {
     /// The customer.
     #[field(max = 80)]
@@ -964,11 +964,11 @@ pub enum Network {
     Mastodon,
     /// `linkedin`: LinkedIn.
     #[option(value = "linkedin")]
-    #[label(en = "LinkedIn")]
+    #[label("LinkedIn")]
     LinkedIn,
     /// `github`: GitHub.
     #[option(value = "github")]
-    #[label(en = "GitHub")]
+    #[label("GitHub")]
     GitHub,
 }
 

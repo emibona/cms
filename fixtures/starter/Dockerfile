@@ -27,6 +27,7 @@ COPY --from=frontend /app/public ./public
 COPY --from=frontend /app/bootstrap/ssr ./bootstrap/ssr
 COPY --from=app /app/target/release/starter ./starter
 COPY resources/views ./resources/views
+COPY lang ./lang
 COPY docker/entrypoint.sh ./entrypoint.sh
 RUN mkdir -p storage/app/oxleaf-assets storage/logs && chown -R site:site storage
 ENV APP_ENV=production SERVER_HOST=0.0.0.0

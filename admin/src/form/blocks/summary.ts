@@ -8,7 +8,6 @@ import {
   type SchemaDescription,
   stringOption,
 } from "../../data/schema";
-import { currentLanguage, pickLabel } from "../../i18n";
 import type { RefStore } from "../refs";
 import type { StoredBlock, StoredItem } from "../types";
 
@@ -161,9 +160,7 @@ export function blockSummary(
   const asset = firstAsset(fields, block, schema);
   const filename = asset === null ? undefined : refs.assets.get(asset)?.filename;
   if (typeof filename === "string" && filename !== "") return truncate(filename);
-  return truncate(
-    description === null ? block["_type"] : pickLabel(description.label, currentLanguage()),
-  );
+  return truncate(description === null ? block["_type"] : description.label);
 }
 
 /** The summary of a list item: its first non-empty text field, else the group's label. */
@@ -173,5 +170,5 @@ export function itemSummary(item: StoredItem, group: GroupDescription): string {
     if (field.type === "text" && typeof value === "string" && value.trim() !== "")
       return truncate(value);
   }
-  return truncate(pickLabel(group.label, currentLanguage()));
+  return truncate(group.label);
 }

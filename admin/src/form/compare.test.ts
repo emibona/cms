@@ -19,7 +19,7 @@ test("the compare view shows a link's file, page suffix and new tab setting", ()
     leaves: { [id("leaf.about")]: { title: "About us" } },
     assets: { [id("asset.priceList")]: { filename: "prices.pdf" } },
   });
-  const entries = compareDocuments(from, to, uxSchema, "article", refs, "en");
+  const entries = compareDocuments(from, to, uxSchema, "article", refs);
   expect(entries.find((entry) => entry.field === "cta")?.diff).toMatchObject({
     kind: "value",
     from: "About us#prices",
@@ -42,7 +42,7 @@ test("AC-AFORM-33 the compare view aligns blocks by _uid and marks moves by the 
   to["blocks"] = blocks;
   to["title"] = "About us today";
 
-  const entries = compareDocuments(from, to, uxSchema, "page", createRefStore(), "en");
+  const entries = compareDocuments(from, to, uxSchema, "page", createRefStore());
   const title = entries.find((entry) => entry.field === "title");
   expect(title?.changed).toBe(true);
   if (title?.diff.kind !== "text") throw new Error("title is a text diff");
@@ -96,7 +96,7 @@ test("a changed block without a changed text keeps both summaries, and a changed
     },
   });
 
-  const entries = compareDocuments(from, to, uxSchema, "page", refs, "en");
+  const entries = compareDocuments(from, to, uxSchema, "page", refs);
   const blocksEntry = entries.find((entry) => entry.field === "blocks");
   if (blocksEntry?.diff.kind !== "blocks") throw new Error("blocks is a blocks diff");
   const changed = blocksEntry.diff.rows.filter((row) => row.marker === "changed");
@@ -125,7 +125,7 @@ test("AC-AFORM-34 texts are word diffs and references show their titles", () => 
     },
   });
 
-  const entries = compareDocuments(from, to, uxSchema, "article", refs, "en");
+  const entries = compareDocuments(from, to, uxSchema, "article", refs);
   const summary = entries.find((entry) => entry.field === "summary");
   if (summary?.diff.kind !== "text") throw new Error("summary is a text diff");
   for (const part of summary.diff.parts) {

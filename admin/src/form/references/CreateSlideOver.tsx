@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useData } from "../../data/context";
 import { siteOf, useSchema, type ContentTypeDescription } from "../../data/schema";
 import { useVersionWatcher } from "../../data/version";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { focusedElement } from "../../lib/focus";
 import { isShortcut, ownKey } from "../../lib/shortcuts";
 import { AlertDialog } from "../../ui/AlertDialog";
@@ -39,7 +39,7 @@ export function CreateSlideOver({
   onCreated: (row: PickedLeaf) => void;
   onCancel: () => void;
 }) {
-  const language = useLanguage();
+  useLanguage();
   const [asking, setAsking] = useState(false);
   const formRef = useRef<LeafForm | null>(null);
   const submitRef = useRef<(() => void) | null>(null);
@@ -76,7 +76,7 @@ export function CreateSlideOver({
       onOpenChange={(next) => {
         if (!next) requestClose();
       }}
-      title={t("relation.createNew", { type: pickLabel(type.label, language) })}
+      title={t("relation.createNew", { type: type.label })}
       variant="sheet"
       closeButton
       initialFocus={() => document.getElementById(controlId([{ field: type.title }], ID_PREFIX))}
@@ -143,9 +143,9 @@ function SlideOverForm({
   const data = useData();
   const schema = useSchema();
   const toasts = useToasts();
-  const language = useLanguage();
+  useLanguage();
   const watcher = useVersionWatcher();
-  const typeLabel = pickLabel(type.label, language);
+  const typeLabel = type.label;
   const created = useRef<string | null>(null);
   const [values] = useState(() => ({ slug: "", fields: blankFields(type) }));
   const form = useLeafForm(values, (api) =>

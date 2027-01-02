@@ -30,7 +30,7 @@ import {
 } from "../data/schema";
 import { useSession } from "../data/session";
 import { formatDate, formatDateShort, formatDateTime, formatNumber } from "../i18n/format";
-import { pickLabel, t, useLanguage, type Language } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery } from "../lib/media";
 import { PICKER_SEARCH_DEBOUNCE_MS } from "../lib/timing";
 import { Button, IconButton } from "../ui/Button";
@@ -109,7 +109,7 @@ function isFilter(field: FieldDescription | null): field is FieldDescription {
 
 interface OptionDef {
   value: string;
-  label: Readonly<{ en: string } & Partial<Record<string, string>>>;
+  label: string;
 }
 
 /** A column value as the list shows it. */
@@ -117,7 +117,6 @@ function cellText(
   field: FieldDescription | null,
   value: unknown,
   relationTitles: ReadonlyMap<string, string>,
-  language: Language,
 ): string {
   if (value === null || value === undefined || field === null) return "";
   switch (field.type) {
@@ -135,7 +134,7 @@ function cellText(
       const option = (field.options["options"] as readonly OptionDef[] | undefined)?.find(
         (candidate) => candidate.value === value,
       );
-      return option === undefined ? plain(value) : pickLabel(option.label, language);
+      return option === undefined ? plain(value) : option.label;
     }
     case "multi-select": {
       const options = (field.options["options"] as readonly OptionDef[] | undefined) ?? [];
@@ -143,7 +142,7 @@ function cellText(
         ? value
             .map((item) => {
               const option = options.find((candidate) => candidate.value === item);
-              return option === undefined ? plain(item) : pickLabel(option.label, language);
+              return option === undefined ? plain(item) : option.label;
             })
             .join(", ")
         : "";
@@ -208,7 +207,7 @@ export default function View({ props }: ViewProps) {
   const screen = router.useScreen();
   const schema = useSchema();
   const session = useSession();
-  const language = useLanguage();
+  useLanguage();
   const place = useCurrentSite();
   const data = useContext(DataContext);
   const phone = !useMediaQuery(RAIL);
@@ -227,9 +226,9 @@ export default function View({ props }: ViewProps) {
       >,
     [props],
   );
-  const panelName = panel === null ? "" : pickLabel(panel.label, language);
-  const typeLabel = type === null ? "" : pickLabel(type.label, language);
-  const pluralLabel = type === null ? "" : pickLabel(type.label_plural, language);
+  const panelName = panel === null ? "" : panel.label;
+  const typeLabel = type === null ? "" : type.label;
+  const pluralLabel = type === null ? "" : type.label_plural;
 
   useEffect(() => {
     rememberPanelQuery(site, handle, searchOf(query));
@@ -426,10 +425,7 @@ export default function View({ props }: ViewProps) {
             ? null
             : contentTypeOf(schema, (field.options["to"] as readonly string[] | undefined)?.[0]);
         allLabel = t("list.filterAll", {
-          plural:
-            target === null
-              ? pickLabel(field.label, language)
-              : pickLabel(target.label_plural, language),
+          plural: target === null ? field.label : target.label_plural,
         });
         options = (filterOptions[field.handle]?.items ?? []).map((row) => ({
           value: row.leaf,
@@ -439,15 +435,15 @@ export default function View({ props }: ViewProps) {
         // A phone shows the field's label above the select.
         allLabel = phone
           ? t("list.filterAllOptions")
-          : t("list.filterAllOf", { label: pickLabel(field.label, language) });
+          : t("list.filterAllOf", { label: field.label });
         options = ((field.options["options"] as readonly OptionDef[] | undefined) ?? []).map(
-          (option) => ({ value: option.value, label: pickLabel(option.label, language) }),
+          (option) => ({ value: option.value, label: option.label }),
         );
       }
       const value = query[field.handle];
       return {
         name: field.handle,
-        label: pickLabel(field.label, language),
+        label: field.label,
         value: value !== undefined && value !== "" ? value : ALL,
         options: [{ value: ALL, label: allLabel }, ...options],
       };
@@ -482,7 +478,7 @@ export default function View({ props }: ViewProps) {
   const header = (column: string): string => {
     if (column === "status") return t("list.status");
     const field = fieldOf(type, column === "title" ? (type?.title ?? "title") : column);
-    return field === null ? column : pickLabel(field.label, language);
+    return field === null ? column : field.label;
   };
 
   return (
@@ -715,12 +711,7 @@ export default function View({ props }: ViewProps) {
                                   : "max-md:hidden",
                               )}
                             >
-                              {cellText(
-                                fieldOf(type, column),
-                                row.columns[column],
-                                relationTitles,
-                                language,
-                              )}
+                              {cellText(fieldOf(type, column), row.columns[column], relationTitles)}
                             </Td>
                           );
                         })}

@@ -15,7 +15,7 @@ import {
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { groupOf, type GroupDescription, stringOption } from "../../data/schema";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { equal } from "../../lib/equal";
 import { focusWhenPresent } from "../../lib/focus";
 import { RAIL, useMediaQuery } from "../../lib/media";
@@ -71,12 +71,12 @@ export function ListField(props: FieldProps) {
   const { value, setValue } = useFieldValue(props);
   const control = useControlProps(props);
   const { form, idPrefix } = useFormContext();
-  const language = useLanguage();
+  useLanguage();
   const group: GroupDescription | null = groupOf(form.schema, stringOption(props.field, "group"));
   const items = itemsOf(value);
   // The items as they are when a control acts: a second click may come before the next render.
   const current = () => itemsOf(form.getValue(props.name));
-  const label = group === null ? "" : pickLabel(group.label, language);
+  const label = group === null ? "" : group.label;
   const max = typeof props.field.options["max"] === "number" ? props.field.options["max"] : null;
   const atMax = max !== null && items.length >= max;
   // A failed save or publish expands the items with problems; a summary link expands the item on
@@ -199,7 +199,7 @@ export function ListField(props: FieldProps) {
     if (item === undefined || group === null) return;
     if (!equal({ ...item, _uid: "" }, { ...newItem(group), _uid: "" })) add();
   };
-  const caption = pickLabel(props.field.label, language);
+  const caption = props.field.label;
   const rows = items.map((item, index) => {
     const path = childPath(props.path, { uid: item["_uid"] });
     const folded = isCollapsed(item["_uid"]);
