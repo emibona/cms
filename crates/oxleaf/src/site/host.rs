@@ -161,9 +161,10 @@ const CONTEXT_KEY: &str = "oxleaf.site.host_match";
 /// adds nothing.
 ///
 /// It resolves every request with the [`SiteRegistry`] alone. An unknown host gets a plain 400, and
-/// the request goes no further. Outside production, a page opened on a loopback address goes to
-/// `localhost` when that is a known host. On a known host it attaches the [`HostMatch`]
-/// to the request, where [`current`] and [`host_match`] read it, and passes the request on.
+/// the request goes no further. Outside production, a page opened on a loopback address or on
+/// `0.0.0.0` goes to `localhost` when that is a known host. On a known host it attaches the
+/// [`HostMatch`] to the request, where [`current`] and [`host_match`] read it, and passes the
+/// request on.
 ///
 /// The framework answers its health route (`/up`, registered with `Routing::health`) before any
 /// middleware, so a load balancer's probe by address never reaches `HostResolver`, which has no
@@ -236,10 +237,11 @@ pub(super) fn request_host(request: &Request) -> Option<String> {
         .then(|| reported.to_owned())
 }
 
-/// Outside production, a page opened on a loopback address goes to `localhost` on the same port when
-/// that is a known host: `cargo run` prints the address the server listens on, while `.env.example`
-/// gives the sites `localhost`. Serving the page on the address itself would give a session and
-/// links that belong to another origin.
+/// Outside production, a page opened on a loopback address, or on the `0.0.0.0` or `[::]` of a
+/// server that listens everywhere, goes to `localhost` on the same port when that is a known host:
+/// `cargo run` prints the address the server listens on, while `.env.example` gives the sites
+/// `localhost`. Serving the page on the address itself would give a session and links that belong
+/// to another origin.
 fn localhost_redirect(
     registry: &SiteRegistry,
     key: Option<&str>,
@@ -264,7 +266,8 @@ fn localhost_redirect(
     )
 }
 
-/// The host key of `localhost` on the port of a loopback address; `None` for any other host.
+/// The host key of `localhost` on the port of a loopback or unspecified address; `None` for any
+/// other host.
 fn localhost_key(key: &str) -> Option<String> {
     let (address, port) = match key.parse::<SocketAddr>() {
         Ok(address) => (address.ip(), format!(":{}", address.port())),
@@ -273,7 +276,7 @@ fn localhost_key(key: &str) -> Option<String> {
             (address, String::new())
         }
     };
-    address.is_loopback().then(|| format!("localhost{port}"))
+    (address.is_loopback() || address.is_unspecified()).then(|| format!("localhost{port}"))
 }
 
 /// The answer for an unknown host. It passes no session or cookie middleware, so it carries no

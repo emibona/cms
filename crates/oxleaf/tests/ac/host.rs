@@ -260,7 +260,7 @@ async fn ac_host_23_outside_production_a_loopback_address_goes_to_localhost() {
     };
     let local = hosts().except("APP_ENV", "local").boot().await;
 
-    for host in ["127.0.0.1:8000", "[::1]:8000"] {
+    for host in ["127.0.0.1:8000", "[::1]:8000", "0.0.0.0:8000"] {
         let response = local.request("GET", "/probe?x=/nl").host(host).send().await;
 
         assert_eq!(response.status, 302, "{host}: {}", response.text());
