@@ -613,7 +613,7 @@ impl ServiceProvider for OxleafServiceProvider {
                 .collect();
             let poll_interval_ms = app.config().section::<OxleafConfig>().poll_interval_ms;
             // The schema version hashes the schema description followed by every resource
-            // description in its canonical form and the admin's texts.
+            // description in its canonical form, and the admin's texts and translated labels.
             let resources_json = match descriptions {
                 Some(Ok(descriptions)) => descriptions.canonical().to_owned(),
                 _ => String::new(),
@@ -621,7 +621,7 @@ impl ServiceProvider for OxleafServiceProvider {
             crate::admin::register(
                 app,
                 bundle,
-                &format!("{schema_json}{resources_json}{}", languages.digests()),
+                &format!("{schema_json}{resources_json}"),
                 registry.admin_origin(),
                 poll_interval_ms,
                 resources,

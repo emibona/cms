@@ -10,7 +10,7 @@ mod labels;
 mod tag;
 mod texts;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 use serde_json::{Map, Value};
@@ -165,11 +165,14 @@ impl Languages {
             .then(|| Problem::new(FieldPath::from(path), UNKNOWN, Tier::Save))
     }
 
-    /// What the admin version hashes: every language's texts.
-    pub(crate) fn digests(&self) -> String {
+    /// What the admin version hashes: every language's texts and translated labels.
+    pub(crate) fn versions(&self) -> String {
         self.offered
             .iter()
-            .map(|offered| format!("{}={};", offered.tag, offered.digest()))
+            .map(|offered| {
+                let labels: BTreeMap<_, _> = offered.labels.get().into_iter().flatten().collect();
+                format!("{}={}{labels:?};", offered.tag, offered.digest())
+            })
             .collect()
     }
 

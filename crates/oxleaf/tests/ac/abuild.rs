@@ -366,6 +366,25 @@ async fn ac_abuild_18_the_admin_version_is_the_bundle_and_schema_hash() {
 }
 
 #[laravel::test]
+async fn another_translation_of_a_label_is_another_admin_version() {
+    oxleaf::testing::skip_unless_db!(Db::Sqlite);
+    let mut versions = Vec::new();
+    for dutch in ["Titel", "Titel", "Kop"] {
+        let app = TestApp::builder()
+            .configure(oxleaf::testing::ux::configure)
+            .lang("nl", &json!({ "Title": dutch }).to_string())
+            .build()
+            .await;
+        let document = get(&app, None, "/admin/login").await;
+        versions.push(boot(&document)["admin_version"].clone());
+    }
+
+    assert!(versions[0].is_string(), "{versions:?}");
+    assert_eq!(versions[0], versions[1]);
+    assert_ne!(versions[1], versions[2]);
+}
+
+#[laravel::test]
 async fn ac_abuild_22_the_admin_needs_no_node_and_no_files_of_the_app() {
     oxleaf::testing::skip_unless_db!(Db::Sqlite);
     // SAFETY: nextest runs every test in a process of its own, so no other thread reads the

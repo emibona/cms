@@ -17,7 +17,7 @@
 //! `SameSite=Lax` and host-only form.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use laravel::auth::Authenticate;
@@ -48,8 +48,10 @@ const VERSION_HEADER: &str = "x-oxleaf-admin-version";
 pub(crate) struct AdminState {
     pub(crate) bundle: AdminBundle,
     pub(crate) facts: BundleFacts,
-    /// `<bundle version>.<schema version>`.
-    pub(crate) admin_version: String,
+    /// The hash of the schema and the resource descriptions, whose labels are source texts.
+    schema_hash: String,
+    /// See [`admin_version`](Self::admin_version).
+    admin_version: OnceLock<String>,
     pub(crate) admin_origin: String,
     pub(crate) poll_interval_ms: u32,
     /// The registered extensions' namespaces with their resources' names.
@@ -68,17 +70,30 @@ impl AdminState {
         languages: Arc<Languages>,
     ) -> AdminState {
         let facts = BundleFacts::of(&bundle);
-        let bundle_version = facts.version.clone().unwrap_or_else(|| "0".repeat(16));
-        let admin_version = format!("{bundle_version}.{}", short_hash(schema_json.as_bytes()));
         AdminState {
             bundle,
             facts,
-            admin_version,
+            schema_hash: short_hash(schema_json.as_bytes()),
+            admin_version: OnceLock::new(),
             admin_origin: admin_origin.to_owned(),
             poll_interval_ms,
             resources,
             languages,
         }
+    }
+
+    /// `<bundle version>.<schema version>`. Made by the first request: the translations of the labels,
+    /// which are part of it, are there once the app has booted.
+    pub(crate) fn admin_version(&self) -> &str {
+        self.admin_version.get_or_init(|| {
+            let bundle = self.facts.version.clone();
+            let texts = format!("{}{}", self.schema_hash, self.languages.versions());
+            format!(
+                "{}.{}",
+                bundle.unwrap_or_else(|| "0".repeat(16)),
+                short_hash(texts.as_bytes())
+            )
+        })
     }
 
     fn namespaces(&self) -> Vec<&'static str> {
@@ -351,7 +366,7 @@ fn json_response(state: &AdminState, status: u16, body: &Value) -> Response {
         .with_header(header::CONTENT_TYPE, "application/json")
         .with_header(header::CACHE_CONTROL, "no-store")
         .with_header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-        .with_header(VERSION_HEADER, state.admin_version.as_str())
+        .with_header(VERSION_HEADER, state.admin_version())
 }
 
 /// The signed-in user of a request the front middleware let through with a session.
@@ -891,7 +906,7 @@ async fn render(
         _ => "system",
     };
     let boot = json!({
-        "admin_version": state.admin_version,
+        "admin_version": state.admin_version(),
         "app_name": crate::site::app_name(),
         "language": language.tag(),
         "languages": languages,
