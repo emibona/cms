@@ -286,8 +286,8 @@ fn planned(target: &Target<'_>, facts: &ImageFacts, settings: &AssetSettings) ->
 
 /// Generates one derivative from the original, stores it and writes its row: `ready` with a
 /// redirect to it, or `failed` with a 500 when the encoder fails. An asset that went to the trash
-/// (or was purged) meanwhile gets the row, its object moved under the trash prefix, and a 404
-/// ([`derivatives::write_stored`]).
+/// meanwhile gets the row, its object moved under the trash prefix, and a 404; one that was purged
+/// gets no row, its object deleted, and a 404 ([`derivatives::write_stored`]).
 async fn generate(
     storage: &dyn crate::storage::Storage,
     store: &AssetStore,
@@ -345,9 +345,7 @@ async fn generate(
             .await
     })
     .await?;
-    if placed == Placed::Trash {
-        super::trash::settle_or_leave(storage, id).await;
-    }
+    super::trash::settle_stored(storage, id, placed, std::slice::from_ref(&done)).await;
     if placed != Placed::Library {
         return Err(not_found(path).into());
     }
