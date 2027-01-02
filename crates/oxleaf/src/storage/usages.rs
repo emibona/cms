@@ -117,10 +117,14 @@ struct UsageRow {
     first_title_key: Option<String>,
 }
 
+/// The most pairs one statement names: SQLite refuses an expression deeper than 1,000, and each
+/// pair adds a level.
+const PAIRS_PER_STATEMENT: usize = 500;
+
 /// Where a target is used: the (source leaf, site) pairs whose working draft or live version refers
 /// to it, in usage order (see below), without sources in the trash and, for a subtree, without
-/// sources inside it; `total` counts every pair whatever the limit. Two statements: the relation
-/// rows, then the summaries of the pairs the limit keeps.
+/// sources inside it; `total` counts every pair whatever the limit. One statement for the relation
+/// rows, and one per 500 pairs the limit keeps for their summaries.
 pub(crate) async fn usages(
     exec: &mut Exec<'_>,
     query: &UsageQuery,
@@ -261,27 +265,30 @@ pub(crate) async fn usages(
         });
     }
 
-    let mut binds: Vec<Value<'_>> = Vec::with_capacity(pairs.len() * 2);
-    let mut keys = Vec::with_capacity(pairs.len());
-    for pair in &pairs {
-        binds.push(pair.source.into());
-        binds.push(pair.site.as_str().into());
-        keys.push(format!(
-            "(c.leaf_id = ${} AND c.site = ${})",
-            binds.len() - 1,
-            binds.len()
-        ));
+    let mut summaries: HashMap<(LeafId, String), LeafSummary> = HashMap::with_capacity(pairs.len());
+    for chunk in pairs.chunks(PAIRS_PER_STATEMENT) {
+        let mut binds: Vec<Value<'_>> = Vec::with_capacity(chunk.len() * 2);
+        let mut keys = Vec::with_capacity(chunk.len());
+        for pair in chunk {
+            binds.push(pair.source.into());
+            binds.push(pair.site.as_str().into());
+            keys.push(format!(
+                "(c.leaf_id = ${} AND c.site = ${})",
+                binds.len() - 1,
+                binds.len()
+            ));
+        }
+        let sql = format!(
+            "SELECT {SUMMARY_COLUMNS} {SUMMARY_FROM} WHERE {}",
+            keys.join(" OR ")
+        );
+        summaries.extend(
+            exec.fetch_all::<SummaryRow>(&sql, binds)
+                .await?
+                .into_iter()
+                .map(|SummaryRow(summary)| ((summary.id, summary.site.clone()), summary)),
+        );
     }
-    let sql = format!(
-        "SELECT {SUMMARY_COLUMNS} {SUMMARY_FROM} WHERE {}",
-        keys.join(" OR ")
-    );
-    let mut summaries: HashMap<(LeafId, String), LeafSummary> = exec
-        .fetch_all::<SummaryRow>(&sql, binds)
-        .await?
-        .into_iter()
-        .map(|SummaryRow(summary)| ((summary.id, summary.site.clone()), summary))
-        .collect();
 
     let mut items = Vec::with_capacity(pairs.len());
     for mut pair in pairs {
