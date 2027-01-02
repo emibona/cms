@@ -403,11 +403,20 @@ async fn ac_ast_78_types_lists_the_assets_of_several_kinds_and_counts_only_those
     )
     .await;
     let empty = refused(&app, "ada", "asset_list", json!({ "types": [] })).await;
+    let disjoint = read(
+        &app,
+        "ada",
+        "asset_list",
+        json!({ "type": "image", "types": ["document"] }),
+    )
+    .await;
 
     assert_eq!(documents["total"], 1, "{documents:#}");
     assert_eq!(filenames(&documents), ["price-list.pdf"]);
     assert_eq!(paged["total"], 5, "{paged:#}");
     assert_eq!(filenames(&paged).len(), 2);
+    assert_eq!(disjoint["total"], 0, "{disjoint:#}");
+    assert!(filenames(&disjoint).is_empty());
     assert_eq!(empty, ErrorKind::InvalidInput);
 }
 

@@ -358,7 +358,7 @@ pub(crate) async fn run_transforms(run: TransformsRun) -> Result<TransformsRepor
                 .filter(|row| row.trashed_at.is_none())
                 .map(|row| vec![row])
                 .ok_or_else(|| Error::not_found("asset", id.to_string())),
-            None => rows::library(exec, None, None).await,
+            None => rows::library(exec, None, None, None).await,
         }
     })
     .await?;

@@ -209,7 +209,7 @@ impl Action for RestoreAsset {
             .tx()
             .scope(async |tx| -> Result<String, Error> {
                 let exec = tx.framework();
-                let taken: Vec<String> = rows::library(&exec, Some(&path_key(&folder)), None)
+                let taken: Vec<String> = rows::library(&exec, Some(&path_key(&folder)), None, None)
                     .await?
                     .into_iter()
                     .filter(|other| other.id != id)

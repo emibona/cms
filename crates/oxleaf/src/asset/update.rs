@@ -425,12 +425,13 @@ impl Action for MoveAsset {
             .tx()
             .scope(async |tx| -> Result<Option<String>, Error> {
                 let exec = tx.framework();
-                let taken: HashSet<String> = rows::library(&exec, Some(&path_key(&folder)), None)
-                    .await?
-                    .into_iter()
-                    .filter(|other| other.id != id)
-                    .map(|other| other.filename)
-                    .collect();
+                let taken: HashSet<String> =
+                    rows::library(&exec, Some(&path_key(&folder)), None, None)
+                        .await?
+                        .into_iter()
+                        .filter(|other| other.id != id)
+                        .map(|other| other.filename)
+                        .collect();
                 let filename = with_suffix(&row.filename, |name| taken.contains(name));
                 let change = RowChange {
                     filename: &filename,
