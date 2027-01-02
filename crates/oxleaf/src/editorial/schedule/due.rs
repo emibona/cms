@@ -373,7 +373,7 @@ impl ScheduledJob for ScheduleRunDue {
     async fn run(&self, now: Timestamp) -> Vec<ExecutedJob> {
         // Read outside the operations' transactions, so that each claim is the first statement of
         // its transaction.
-        let schedules = match store::due(&mut self.dispatcher.reader().exec(), now).await {
+        let schedules = match store::due(&self.dispatcher.reader().exec(), now).await {
             Ok(schedules) => schedules,
             Err(error) => {
                 laravel::report(laravel::Error::msg(format!(

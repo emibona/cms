@@ -16,7 +16,8 @@ use crate::action::{Error, ErrorData, ErrorKind};
 use crate::audit::{ActorKind, ActorRef};
 use crate::clock::truncate_to_millis;
 use crate::id::{LeafId, TokenId, UserId};
-use crate::storage::{Exec, Shared, Tx, database_error};
+use crate::site::Site;
+use crate::storage::{Exec, Tx, database_error};
 
 /// The schedules' table.
 const TABLE: &str = "oxleaf_schedules";
@@ -287,41 +288,50 @@ pub(crate) async fn finish(tx: &mut Tx, id: i64) -> Result<(), Error> {
 }
 
 /// The schedules with a time at or before `now`, read through `exec` (the app's connection,
-/// outside any transaction), in the order of their `id`; only those [`on_registered_sites`].
+/// outside any transaction), in the order of their `id`; only those on a registered site, as
+/// [`next_due`] reads them.
 ///
 /// # Errors
 ///
 /// The errors of the read.
-pub(crate) async fn due(exec: &mut Exec<'_>, now: Timestamp) -> Result<Vec<Schedule>, Error> {
+pub(crate) async fn due(exec: &Exec<'_>, now: Timestamp) -> Result<Vec<Schedule>, Error> {
     let now = truncate_to_millis(now);
-    let mut bindings: Vec<Value> = vec![now.into()];
-    let Some(registered) = on_registered_sites(exec.shared(), &mut bindings) else {
-        return Ok(Vec::new());
-    };
-    let sql = format!(
-        "SELECT s.* FROM oxleaf_schedules s JOIN oxleaf_leaves l ON l.id = s.leaf_id \
-         WHERE (s.publish_at <= $1 OR s.unpublish_at <= $1) AND ({registered}) ORDER BY s.id"
-    );
+    let sites: Vec<&str> = exec.shared().sites.sites().map(Site::handle).collect();
     let rows: Vec<ScheduleRow> = exec
-        .uncounted()
-        .fetch_all(&sql, bindings)
+        .table(TABLE)?
+        .filter(
+            (col("publish_at").le(now) | col("unpublish_at").le(now)) & col("site").is_in(sites),
+        )
+        .order_by(col("id").asc())
+        .get()
         .await
-        .map_err(Error::from)?;
+        .map_err(query_error)?;
     Ok(rows.into_iter().map(stored).collect())
 }
 
-/// The earliest publish and unpublish across all processes, of the schedules
-/// [`on_registered_sites`]. Each of the two scalar subqueries walks its own index up to the first
-/// such schedule.
+/// The earliest publish and unpublish across all processes, of the schedules on a registered site.
+/// Each of the two scalar subqueries walks its own index up to the first such schedule.
+///
+/// Nothing serves a site that left the registration, and an operation on it fails, so its schedule
+/// would stay pending and count as expired content for every other site. Its row stays: when the
+/// site returns, its overdue times run. A site that moved to another group is registered and still
+/// serves its pages, so its schedules count although their operations fail.
 pub(super) async fn next_due(exec: &mut Exec<'_>) -> Result<NextDue, Error> {
-    let mut bindings = Vec::new();
-    let Some(registered) = on_registered_sites(exec.shared(), &mut bindings) else {
+    let sites: Vec<Value> = exec
+        .shared()
+        .sites
+        .sites()
+        .map(|site| site.handle().into())
+        .collect();
+    if sites.is_empty() {
         return Ok(NextDue::default());
-    };
+    }
+    let handles: Vec<String> = (1..=sites.len()).map(|n| format!("${n}")).collect();
+    let handles = handles.join(", ");
     let earliest = |time: &str| {
         format!(
-            "(SELECT s.{time} FROM oxleaf_schedules s JOIN oxleaf_leaves l ON l.id = s.leaf_id \
-             WHERE s.{time} IS NOT NULL AND ({registered}) ORDER BY s.{time} LIMIT 1)"
+            "(SELECT {time} FROM oxleaf_schedules WHERE {time} IS NOT NULL AND site IN ({handles}) \
+             ORDER BY {time} LIMIT 1)"
         )
     };
     let sql = format!(
@@ -330,34 +340,10 @@ pub(super) async fn next_due(exec: &mut Exec<'_>) -> Result<NextDue, Error> {
         earliest("unpublish_at")
     );
     exec.uncounted()
-        .fetch_optional(&sql, bindings)
+        .fetch_optional(&sql, sites)
         .await
         .map_err(Error::from)?
         .ok_or_else(|| internal("missing schedule minima"))
-}
-
-/// The condition that a schedule `s` of a leaf `l` is on a registered site of the leaf's group,
-/// with its values added to `bindings`; `None` without a site. A site can leave the registration,
-/// or move to another group, while a schedule is pending. Nothing serves the leaf there, and its
-/// operation finds no localization, so it would stay pending and count as expired content for
-/// every site. The row stays: when the site returns, its overdue times run.
-fn on_registered_sites<'a>(shared: &'a Shared, bindings: &mut Vec<Value<'a>>) -> Option<String> {
-    let mut bind = |value: &'a str| {
-        bindings.push(value.into());
-        format!("${}", bindings.len())
-    };
-    let mut groups = Vec::new();
-    for group in shared.sites.groups() {
-        let sites: Vec<String> = group.sites().iter().map(|s| bind(s.handle())).collect();
-        if !sites.is_empty() {
-            let handle = bind(group.handle());
-            groups.push(format!(
-                "(l.site_group = {handle} AND s.site IN ({}))",
-                sites.join(", ")
-            ));
-        }
-    }
-    (!groups.is_empty()).then(|| groups.join(" OR "))
 }
 
 /// Separate minima let us distinguish a delayed publication from expired public content.
