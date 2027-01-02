@@ -533,6 +533,8 @@ function PaletteBody({
       return;
     }
     if (event.key !== "Enter" || current === undefined) return;
+    // Safari may clear isComposing before the confirming Enter; 229 is its legacy signal.
+    if (event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, "keyCode") === 229) return;
     if (isShortcut(event.nativeEvent, "enter")) {
       event.preventDefault();
       if (current.kind === "leaf" || current.kind === "asset") openInNewTab(current.href);
