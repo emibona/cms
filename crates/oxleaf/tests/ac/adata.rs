@@ -1365,14 +1365,14 @@ async fn the_create_screen_tells_nothing_of_a_parent_to_who_may_not_edit_on_the_
         "type=no-such-type".to_owned(),
     ] {
         let path = format!("/admin/sites/demo-nl/leaves/new?{query}");
-        let answer = get(&app, Some("tess"), &path).await;
+        // `tess` only translates on the site, and `bob` has no assignment there.
+        for user in ["tess", "bob"] {
+            let answer = get(&app, Some(user), &path).await;
 
-        assert_eq!(answer.status, 403, "{query}: {}", answer.text());
-        assert_eq!(
-            page(&answer)["error"]["kind"],
-            "permission_denied",
-            "{query}"
-        );
+            assert_eq!(answer.status, 403, "{user} {query}: {}", answer.text());
+            let error = &page(&answer)["error"];
+            assert_eq!(error["kind"], "permission_denied", "{user} {query}");
+        }
     }
 }
 
