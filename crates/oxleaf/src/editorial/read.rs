@@ -608,6 +608,9 @@ impl Read for LeafUsages {
 /// are the ones in leaves the principal may view, in storage's order, at most `limit`; `total`
 /// counts every usage, the ones it may not view included.
 ///
+/// With a limit it reads that many usages first, and every usage only when the principal may not
+/// view some of those and there are more.
+///
 /// # Errors
 ///
 /// The storage errors of the reads.
@@ -618,35 +621,31 @@ pub(crate) async fn visible_usages(
     leaf: LeafId,
     limit: Option<u32>,
 ) -> Result<UsageList, Error> {
-    let usages = storage
-        .usages(&UsageQuery {
-            target: UsageTarget::LeafSubtree(leaf),
-            limit: None,
-        })
-        .await?;
-    let pairs: Vec<(LeafId, &str)> = usages
-        .items
-        .iter()
-        .map(|usage| (usage.source.id, usage.source.site.as_str()))
-        .collect();
-    let allowed = access
-        .allowed_each(principal, LeafAction::View, &pairs)
-        .await?;
-    let shown = limit.map_or(usize::MAX, |limit| {
-        usize::try_from(limit).unwrap_or(usize::MAX)
-    });
-    let items = usages
-        .items
-        .iter()
-        .zip(allowed)
-        .filter(|(_, allowed)| *allowed)
-        .map(|(usage, _)| usage.clone())
-        .take(shown)
-        .collect();
-    Ok(UsageList {
-        total: usages.total,
-        items,
-    })
+    let target = UsageTarget::LeafSubtree(leaf);
+    let read = async |limit| -> Result<(UsageList, bool), Error> {
+        let mut usages = storage.usages(&UsageQuery { target, limit }).await?;
+        let found = usages.items.len();
+        let pairs: Vec<(LeafId, &str)> = usages
+            .items
+            .iter()
+            .map(|usage| (usage.source.id, usage.source.site.as_str()))
+            .collect();
+        let mut allowed = access
+            .allowed_each(principal, LeafAction::View, &pairs)
+            .await?
+            .into_iter();
+        usages.items.retain(|_| allowed.next().unwrap_or(false));
+        let complete = usages.items.len() == found || usages.total == found as u64;
+        Ok((usages, complete))
+    };
+    let (mut usages, complete) = read(limit).await?;
+    if !complete {
+        usages = read(None).await?.0;
+        if let Some(limit) = limit {
+            usages.items.truncate(limit as usize);
+        }
+    }
+    Ok(usages)
 }
 
 /// The registered site with this handle.

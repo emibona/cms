@@ -1099,6 +1099,22 @@ async fn a_blocked_delete_shows_only_the_usages_in_leaves_the_principal_may_view
     assert_eq!(check["total"], 4, "{check:#}");
     // The same rows as `leaf_usages`, in the same order.
     assert_eq!(check["blocking"], usages["items"], "{check:#} {usages:#}");
+
+    // With more usages than are shown, the hidden ones leave no gap.
+    copy_leaf(&app, &id("leaf.about"), 60).await;
+    let nora = app.as_user("nora");
+    let input = json!({ "leaf": id("leaf.contact") });
+    let check = nora
+        .read_json("leaf_delete_check", input.clone())
+        .await
+        .expect("nora checks the delete again");
+    let usages = nora
+        .read_json("leaf_usages", input)
+        .await
+        .expect("nora reads the usages again");
+    assert_eq!(check["total"], 124);
+    assert_eq!(items(&usages).len(), 122);
+    assert_eq!(check["blocking"], json!(items(&usages)[..50]));
 }
 
 #[laravel::test]
@@ -1391,7 +1407,8 @@ async fn a_trash_list_page_costs_the_same_however_many_items_the_trash_holds() {
     assert_eq!(large, small, "statements for 22 items against 2");
 }
 
-/// Adds `count` leaves that are copies of `leaf` to the tables a usage is read from.
+/// Adds `count` leaves that are copies of `leaf` to the tables a usage is read from, with its
+/// position and lineage: not a tree to write to.
 async fn copy_leaf(app: &TestApp, leaf: &str, count: usize) {
     let mut params = vec![Value::from(leaf)];
     params.extend((0..count).map(|_| Value::from(LeafId::new().to_string())));
@@ -1466,7 +1483,13 @@ async fn a_blocked_delete_costs_the_same_however_many_leaves_refer_to_the_leaf()
     assert_eq!(blocked(120).await, small, "120 usages against 60");
     // More than one statement can name on SQLite.
     copy_leaf(&app, &article, 981).await;
-    blocked(1_101).await;
+    assert_eq!(blocked(1_101).await, small, "1,101 usages against 60");
+    let usages = app
+        .as_user("paula")
+        .read_json("leaf_usages", json!({ "leaf": category }))
+        .await
+        .expect("paula reads the usages");
+    assert_eq!(items(&usages).len(), 1_101);
 }
 
 #[laravel::test]
