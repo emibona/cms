@@ -29,6 +29,7 @@ version. The notes of the alpha versions are on
 
 ### Fixed
 
+- The check before a delete no longer runs a query for every page that refers to the page.
 - A page, category or asset with more than 1,000 usages shows its usages on SQLite, and a delete says where it is used. Before, both gave an internal error.
 - The log no longer holds the secret address of a file in the trash when the asset disk fails.
 - An image size that was being made while its asset was deleted for good is deleted too. Before, it stayed on the public disk.

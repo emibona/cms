@@ -64,7 +64,7 @@ pub(crate) use self::fulltext::search_leaves_by_status;
 pub(crate) use self::limits::PER_PAGE;
 /// Where stored leaves sit, for permission evaluation.
 pub(crate) use self::places::{
-    StoredPlace, leaves_at, place, sibling_subtrees, subtree, trash_marks, tree_groups,
+    StoredPlace, leaves_at, place, places, sibling_subtrees, subtree, trash_marks, tree_groups,
 };
 pub use self::plan::{INDEX_PLAN_VERSION, IndexPlan, IndexedField};
 pub(crate) use self::reader::Reader;

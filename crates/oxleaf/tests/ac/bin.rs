@@ -6,7 +6,7 @@
 //! stand on; they carry no AC ID. Every test runs on both databases.
 
 use oxleaf::action::{ErrorData, Principal};
-use oxleaf::id::{TokenId, UserId};
+use oxleaf::id::{LeafId, TokenId, UserId};
 use oxleaf::testing::{Fixture, TestApp};
 use oxleaf::{Error, ErrorKind};
 use serde_json::{Value, json};
@@ -1389,6 +1389,84 @@ async fn a_trash_list_page_costs_the_same_however_many_items_the_trash_holds() {
     assert_eq!(listed.expect("ada lists the trash")["total"], 22);
     assert!(small > 0, "the statements are counted");
     assert_eq!(large, small, "statements for 22 items against 2");
+}
+
+/// Adds `count` leaves that are copies of `leaf` to the tables a usage is read from.
+async fn copy_leaf(app: &TestApp, leaf: &str, count: usize) {
+    let mut params = vec![Value::from(leaf)];
+    params.extend((0..count).map(|_| Value::from(LeafId::new().to_string())));
+    let ids: Vec<String> = (2..=params.len()).map(|n| format!("(${n})")).collect();
+    for (table, key, columns) in [
+        (
+            "oxleaf_leaves",
+            "id",
+            "site_group, area, content_type, parent_id, position, lineage, depth, created_at, \
+             updated_at",
+        ),
+        (
+            "oxleaf_localizations",
+            "leaf_id",
+            "site, site_group, content_type, state, reachable, trashed, status, version, title, \
+             title_key, title_site, last_revision",
+        ),
+        (
+            "oxleaf_relations",
+            "source_leaf_id",
+            "site, variant, ord, field_key, field_path, schema_path, target_kind, target_id",
+        ),
+    ] {
+        let sql = format!(
+            "WITH copies (copy) AS (VALUES {}) INSERT INTO {table} ({key}, {columns}) \
+             SELECT copies.copy, {columns} FROM {table} CROSS JOIN copies WHERE {key} = $1",
+            ids.join(", ")
+        );
+        app.database().query(&sql, &params).await;
+    }
+}
+
+#[laravel::test]
+async fn a_blocked_delete_costs_the_same_however_many_leaves_refer_to_the_leaf() {
+    let app = TestApp::fixture(Fixture::Ux).await;
+    let category = id("leaf.catCommunity");
+    let article = app
+        .as_user("ada")
+        .dispatch_json(
+            "leaf_create",
+            json!({
+                "site": "demo-en",
+                "content_type": "article",
+                "parent": id("leaf.news"),
+                "fields": { "title": "Refers", "category": category },
+            }),
+        )
+        .await
+        .expect("ada creates an article")["leaf"]
+        .as_str()
+        .expect("a leaf id")
+        .to_owned();
+    let count = statements(&app).await;
+    // The statements of the check and of the refused delete.
+    let blocked = async |total: usize| {
+        let paula = app.as_user("paula");
+        let input = json!({ "leaf": category });
+        let (checked, check) =
+            statements_of(&count, paula.read_json("leaf_delete_check", input)).await;
+        let check = check.expect("paula checks the delete");
+        assert_eq!(check["total"], total);
+        assert_eq!(check["blocking"].as_array().map(Vec::len), Some(50));
+        let (refused, error) = statements_of(&count, delete_as(&app, "paula", &category)).await;
+        let (usages, all) = in_use(&error.expect_err("the category is used"));
+        assert_eq!((usages.len(), all as usize), (50, total));
+        (checked, refused)
+    };
+
+    copy_leaf(&app, &article, 59).await;
+    let small = blocked(60).await;
+    copy_leaf(&app, &article, 60).await;
+    assert_eq!(blocked(120).await, small, "120 usages against 60");
+    // More than one statement can name on SQLite.
+    copy_leaf(&app, &article, 981).await;
+    blocked(1_101).await;
 }
 
 #[laravel::test]
