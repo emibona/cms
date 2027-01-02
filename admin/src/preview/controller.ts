@@ -15,6 +15,7 @@ import type { Fields } from "../form/types";
 import {
   PREVIEW_FIRST_REFS_WAIT_MS,
   PREVIEW_READY_TIMEOUT_MS,
+  PREVIEW_REFS_RETRY_MS,
   PREVIEW_UPDATE_DEBOUNCE_MS,
 } from "../lib/timing";
 import type { LeafConflict } from "../state/conflict";
@@ -149,9 +150,12 @@ export function createPreviewController(options: PreviewControllerOptions): Prev
   let resolving = false;
   // A read failed: nothing more is asked until the next load.
   let refsHeld = false;
+  let refsRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  let refsRetryAttempted = false;
   // The resolution started when the pane opened has not answered yet.
   let initialPending = false;
 
+  const isOpen = () => open;
   const clientMerge = () => state.mode !== "autosave-reload";
 
   const refsOf = (fields: Fields): PreviewRefs => {
@@ -197,7 +201,7 @@ export function createPreviewController(options: PreviewControllerOptions): Prev
 
   const flushRefs = async (): Promise<void> => {
     const waiting = queued.leaves.size + queued.full.size + queued.assets.size;
-    if (resolving || refsHeld || waiting === 0) return;
+    if (!isOpen() || resolving || refsHeld || waiting === 0) return;
     // One read at a time, of at most MAX_REFS identifiers; the rest waits for the next one.
     const leaves = [...queued.leaves].slice(0, MAX_REFS);
     const full = [...queued.full].slice(0, MAX_REFS - leaves.length);
@@ -233,19 +237,40 @@ export function createPreviewController(options: PreviewControllerOptions): Prev
         if (ref !== null && (assetRefs.get(id) ?? null) === null) added = true;
         assetRefs.set(id, ref);
       }
+      refsRetryAttempted = false;
     } catch {
-      // Nothing is cached, and nothing more is asked until the next load: a read that fails
-      // again is not repeated on every change.
-      refsHeld = true;
-      queued.leaves.clear();
-      queued.full.clear();
-      queued.assets.clear();
+      if (!isOpen()) {
+        refsHeld = false;
+        queued.leaves.clear();
+        queued.full.clear();
+        queued.assets.clear();
+      } else if (!refsRetryAttempted) {
+        // Keep this batch and anything queued while it was in flight for one delayed retry.
+        refsHeld = true;
+        refsRetryAttempted = true;
+        for (const id of leaves) queued.leaves.add(id);
+        for (const id of full) queued.full.add(id);
+        for (const id of assets) queued.assets.add(id);
+        refsRetryTimer = stopTimer(refsRetryTimer);
+        refsRetryTimer = setTimeout(() => {
+          refsRetryTimer = null;
+          if (!isOpen() || !refsHeld) return;
+          refsHeld = false;
+          void flushRefs();
+        }, PREVIEW_REFS_RETRY_MS);
+      } else {
+        // The one retry failed too. Hold until the user loads the preview again.
+        refsHeld = true;
+        queued.leaves.clear();
+        queued.full.clear();
+        queued.assets.clear();
+      }
     } finally {
       resolving = false;
     }
     const initial = initialPending;
     initialPending = false;
-    if (open && state.phase === "ready" && (added || (initial && waitingFirst))) sendUpdate();
+    if (isOpen() && state.phase === "ready" && (added || (initial && waitingFirst))) sendUpdate();
     await flushRefs();
   };
 
@@ -379,6 +404,8 @@ export function createPreviewController(options: PreviewControllerOptions): Prev
     },
     load() {
       if (!open) return;
+      refsRetryTimer = stopTimer(refsRetryTimer);
+      refsRetryAttempted = false;
       if (refsHeld) {
         refsHeld = false;
         if (clientMerge()) requestRefs();
@@ -418,6 +445,8 @@ export function createPreviewController(options: PreviewControllerOptions): Prev
       if (!open) return;
       open = false;
       refsHeld = false;
+      refsRetryTimer = stopTimer(refsRetryTimer);
+      refsRetryAttempted = false;
       loads += 1;
       readyTimer = stopTimer(readyTimer);
       updateTimer = stopTimer(updateTimer);
