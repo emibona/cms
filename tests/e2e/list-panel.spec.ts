@@ -1,5 +1,6 @@
 import type { Locator, Page } from "./fixture.ts";
 import {
+  FIXTURE_NOW,
   actAs,
   clearFaults,
   expect,
@@ -431,6 +432,7 @@ test("AC-LIST-19 a scheduled item shows its date in the badge", async ({ page, r
     base_version: 2,
     publish_at: "2026-12-28T11:00:00Z",
   });
+  await page.clock.setFixedTime(FIXTURE_NOW);
   await loginAs(page, "ada");
   await page.goto(NEWS);
   const hello = row(page, "Hello Oxleaf");
