@@ -71,6 +71,7 @@ export function createRouterStub(initial: Partial<ScreenState> = {}): RouterStub
         stub.onReload?.();
         return Promise.resolve();
       },
+      ensureReloaded: () => stub.router.reload(),
       screenProps: (target, params, only) =>
         Promise.resolve(stub.screenProps?.(target, params, only) ?? null),
       useScreen: () => useSyncExternalStore(subscribe, () => screen),

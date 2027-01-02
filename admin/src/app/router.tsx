@@ -322,10 +322,11 @@ export function createAppRouter(options: AppRouterOptions) {
   /**
    * Reloads the shown screen: every prop, or the props `only` merged into the shown ones. Quiet (the
    * reload after an action), a failure keeps the screen as it is; otherwise a failed full reload
-   * shows the error state ("Try again").
+   * shows the error state ("Try again"). Answers whether the screen now shows every prop as read by
+   * a request that started here.
    */
-  const refresh = async (only: readonly string[] | undefined, quiet: boolean): Promise<void> => {
-    if (current === null || navigationPending) return;
+  const refresh = async (only: readonly string[] | undefined, quiet: boolean): Promise<boolean> => {
+    if (current === null || navigationPending) return false;
     const { screen, params, query } = current;
     const key = screenKey(screen, params, query);
     const startedAt = navigations;
@@ -335,31 +336,40 @@ export function createAppRouter(options: AppRouterOptions) {
     try {
       if (full) {
         await queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
+        // A request that is already on its way answers this load too.
+        const shared = (queryClient.getQueryState(key)?.fetchStatus ?? "idle") !== "idle";
         const data = await fetchData(screen, params, query);
-        if (latest()) show(data, null);
-        return;
+        if (!latest()) return false;
+        show(data, null);
+        return !shared;
       }
       const result = await fetchScreen({ screen, params, query, only });
-      if (result.kind !== "view" || !latest()) return;
+      if (result.kind !== "view" || !latest()) return false;
       const previous = queryClient.getQueryData<ScreenData>(key) ?? current;
       const merged = { ...previous, props: mergeProps(result.view, previous.props, result.props) };
       queryClient.setQueryData(key, merged);
       show(merged, error);
+      return false;
     } catch (failure) {
       if (quiet) {
         console.error(failure);
-        return;
+        return false;
       }
-      if (!latest()) return;
+      if (!latest()) return false;
       if (full && failure instanceof AdminError) {
         showFailure(screen, params, query, failure);
-        return;
+        return false;
       }
       throw failure;
     }
   };
 
-  const reload = (only?: readonly string[]) => refresh(only, false);
+  const reload = async (only?: readonly string[]): Promise<void> => {
+    await refresh(only, false);
+  };
+
+  /** The inputs of the actions after which the whole screen was loaded. */
+  const loadedAfter = new WeakSet();
 
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
@@ -442,6 +452,9 @@ export function createAppRouter(options: AppRouterOptions) {
   const adapter: AdminRouter = {
     navigate: (to, opts) => navigator.navigate(to, opts),
     reload,
+    ensureReloaded: async (input) => {
+      if (!loadedAfter.has(input)) await reload();
+    },
     screenProps,
     useScreen: () => useSyncExternalStore(subscribe, getState),
     usePending: () => useDelayed(useSyncExternalStore(subscribe, () => navigating)),
@@ -476,7 +489,10 @@ export function createAppRouter(options: AppRouterOptions) {
           mergeReloads(all, reloadAfter(action, input, shown.screen, shown.view)),
         "none",
       );
-      if (what !== "none") await refresh(what === "all" ? undefined : what, true);
+      if (what === "none" || !(await refresh(what === "all" ? undefined : what, true))) return;
+      for (const { input } of dispatched) {
+        if (typeof input === "object" && input !== null) loadedAfter.add(input);
+      }
     } catch (failure) {
       console.error(failure);
     }

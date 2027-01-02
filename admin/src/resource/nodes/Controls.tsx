@@ -76,7 +76,7 @@ export interface SuccessHandlers {
 interface ShowOnce {
   value: string;
   output: unknown;
-  input: Record<string, unknown>;
+  input: Readonly<Record<string, unknown>>;
 }
 
 /** What a host's owner may ask of it. */
@@ -416,7 +416,7 @@ export function ControlHost(props: ControlHostProps) {
       input,
       toasts,
       navigate: (to) => router.navigate(to),
-      reload: () => scope.slot?.reload?.() ?? router.reload(),
+      reload: () => scope.slot?.reload?.() ?? router.ensureReloaded(input),
       handlers: props.handlers ?? {},
       schema,
     });
@@ -625,7 +625,7 @@ export function ControlHost(props: ControlHostProps) {
             const member = control.result?.member;
             const value = member === undefined ? null : memberAt(output, member);
             if (control.result !== null && value !== null) {
-              const shown = { value: str(value), output, input: { ...sent } };
+              const shown = { value: str(value), output, input: sent };
               onceRef.current = shown;
               setOnce(shown);
               return;

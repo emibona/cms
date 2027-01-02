@@ -28,6 +28,11 @@ export interface AdminRouter {
   /** A partial reload of the current screen's props; all props without `only`. */
   reload(only?: readonly string[]): Promise<void>;
   /**
+   * A reload of all props for the success step of the action that sent `input` (the same object):
+   * nothing when the router's own reload after that action loaded them already.
+   */
+  ensureReloaded(input: object): Promise<void>;
+  /**
    * The props `only` of another screen, without navigating: a partial load of that screen. `null`
    * when the screen redirects or its load fails.
    */

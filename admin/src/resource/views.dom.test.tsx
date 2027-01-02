@@ -1882,6 +1882,76 @@ test("AC-AVIEW-21 every way out of a show-once result reloads once and keeps the
   }
 });
 
+/** Runs what an answer started, such as another request. */
+const settled = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
+
+test("an action loads the screen once, also when its result shows once", async () => {
+  const names = ["Old"];
+  const create = form("token_create", [field("text", "name", "Name", { required: true })], {
+    title: text("Create token"),
+  });
+  const once = {
+    text: null,
+    member: "secret",
+    label: text("Token"),
+    copy: text("Copy token"),
+    copied: null,
+    done: text("Done"),
+  };
+  const { requests } = await renderWithAppRouter({
+    url: "/admin/kit/tokens",
+    screen: "resource.index",
+    params: { namespace: "kit", resource: "tokens" },
+    query: {},
+    description: description([
+      resource({
+        handle: "kit.tokens",
+        index: table("token_list", {
+          columns: [column("text", "name", "Name")],
+          header_controls: [
+            control("dispatch", "Import", { action: "token_import" }),
+            control("dispatch", "Create token", {
+              action: "token_create",
+              form: create,
+              result: once,
+            }),
+          ],
+        }),
+      }),
+    ]),
+    props: () => ({
+      resource: "kit.tokens",
+      data: { rows: page(names.map((name) => ({ id: name, name }))) },
+    }),
+    reloadAfterActions: true,
+    answers: {
+      token_import: () => {
+        names.push("Imported");
+        return Promise.resolve({});
+      },
+      token_create: (input) => {
+        names.push((input as { name: string }).name);
+        return Promise.resolve({ secret: "oxl_abc" });
+      },
+    },
+  });
+  const user = userEvent.setup();
+
+  await user.click(screen.getByRole("button", { name: "Import" }));
+  expect(await screen.findByRole("cell", { name: "Imported" })).toBeTruthy();
+  await settled();
+  expect(requests).toHaveLength(1);
+
+  await user.click(screen.getByRole("button", { name: "Create token" }));
+  const dialog = await screen.findByRole("dialog", { name: "Create token" });
+  await user.type(within(dialog).getByRole("textbox", { name: /Name/ }), "Bot");
+  await user.click(within(dialog).getByRole("button", { name: "Create" }));
+  await user.click(await within(dialog).findByRole("button", { name: "Done" }));
+  expect(await screen.findByRole("cell", { name: "Bot" })).toBeTruthy();
+  await settled();
+  expect(requests).toHaveLength(2);
+});
+
 /** The accessible description of the disabled button `name`. */
 function reasonOf(name: string): string | null | undefined {
   const button = screen.getByRole("button", { name });

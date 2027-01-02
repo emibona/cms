@@ -173,6 +173,51 @@ test("a bulk run reloads the current screen once, after its last item", async ()
   expect(app.requests).toEqual([{ screen: "panel", only: undefined }]);
 });
 
+test("a reload after an action runs only when no request since the action loaded the whole screen", async () => {
+  const answers: (() => void)[] = [];
+  const { router, adapter, afterDispatch } = createAppRouter({
+    queryClient: createQueryClient(),
+    fetchScreen: () =>
+      new Promise((resolve) => {
+        answers.push(() => {
+          resolve({ kind: "view", view: "panel.list", props: {} });
+        });
+      }),
+    watcher: createVersionWatcher("a.b"),
+    location: { assign: vi.fn(), reload: vi.fn() },
+    history: createMemoryHistory({ initialEntries: [`${PANEL}/news`] }),
+  });
+  /** Answers request `count`, the newest one. */
+  const answer = async (count: number) => {
+    await vi.waitFor(() => {
+      expect(answers).toHaveLength(count);
+    });
+    answers[count - 1]?.();
+  };
+  const loaded = router.load();
+  await answer(1);
+  await loaded;
+
+  const first = { leaf: "a" };
+  const second = { leaf: "b" };
+  const reloads = [first, second].map((input) =>
+    afterDispatch([{ action: "leaf_publish", input }]),
+  );
+  // The second reload shares the request of the first, which may have read before its action.
+  await answer(2);
+  await Promise.all(reloads);
+  const again = adapter.ensureReloaded(second);
+  await answer(3);
+  await again;
+
+  const third = { leaf: "c" };
+  const reload = afterDispatch([{ action: "leaf_publish", input: third }]);
+  await answer(4);
+  await reload;
+  await adapter.ensureReloaded(third);
+  expect(answers).toHaveLength(4);
+});
+
 test("a failed reload after a successful action changes neither the action's result nor the screen", async () => {
   const app = await recordingApp(`${PANEL}/news`, "panel.list");
   const before = app.screen();

@@ -362,7 +362,7 @@ export function DetailSection({
             if (form.success.toast !== null) {
               toasts.success(textOf(form.success.toast, { ...textScope, input: sent, output }));
             }
-            await router.reload();
+            await router.ensureReloaded(sent);
           }}
           onError={(error) => {
             showActionError(error, form.errors, toasts, textScope);
