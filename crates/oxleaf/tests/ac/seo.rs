@@ -122,7 +122,7 @@ async fn ac_seo_01_schema_describe_has_the_seo_group() {
         .iter()
         .find(|group| group["handle"] == "seo")
         .expect("a group seo");
-    assert_eq!(seo["label"]["en"], "SEO");
+    assert_eq!(seo["label"], "SEO");
     let fields = seo["fields"].as_array().expect("fields");
     let handles: Vec<&str> = fields
         .iter()
@@ -136,23 +136,17 @@ async fn ac_seo_01_schema_describe_has_the_seo_group() {
     assert_eq!(title["type"], "text", "{title:#}");
     assert_eq!(title["options"]["max"], 60, "{title:#}");
     assert_ne!(title["options"]["multiline"], true, "{title:#}");
-    assert_eq!(title["label"]["en"], "Meta title");
+    assert_eq!(title["label"], "Meta title");
     assert_eq!(description["type"], "text", "{description:#}");
     assert_eq!(description["options"]["multiline"], true, "{description:#}");
     assert_eq!(description["options"]["max"], 160, "{description:#}");
     assert_eq!(image["type"], "asset", "{image:#}");
     assert_eq!(image["options"]["accept"], json!(["image"]), "{image:#}");
     assert_eq!(image["options"]["multiple"], false, "{image:#}");
-    assert_eq!(
-        image["label"],
-        json!({ "en": "OG image", "nl": "Deelafbeelding" })
-    );
+    assert_eq!(image["label"], "OG image");
     assert_eq!(no_index["type"], "boolean", "{no_index:#}");
     assert_eq!(no_index["default"], false, "{no_index:#}");
-    assert_eq!(
-        no_index["label"],
-        json!({ "en": "Hide from search engines", "nl": "Verbergen voor zoekmachines" })
-    );
+    assert_eq!(no_index["label"], "Hide from search engines");
 }
 
 #[laravel::test]

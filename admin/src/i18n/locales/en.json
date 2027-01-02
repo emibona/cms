@@ -18,6 +18,7 @@
   "account.saved": "Preferences saved",
   "account.theme": "Theme",
   "account.title": "Account settings",
+  "account.languageUnknown": "Choose one of the listed languages.",
   "actor.system": "System",
   "actor.token": "{token} ({owner})",
   "asset.addAlt": "Add alt text",
@@ -412,8 +413,6 @@
   "guard.stay": "Stay",
   "guard.text": "Your changes to {title} will be lost.",
   "guard.title": "Leave without saving?",
-  "language.en": "English",
-  "language.nl": "Nederlands",
   "leaf.activity": "Activity",
   "leaf.cancelSchedule": "Cancel schedule",
   "leaf.cantDelete": "{title} can't be deleted",
@@ -1032,5 +1031,11 @@
   "widget.scopes.denied": "Your roles don't include {action} on {site}.",
   "widget.scopes.site": "{group} – {site}",
   "link.add": "Add link",
-  "link.edit": "Edit link"
+  "link.edit": "Edit link",
+  "mail.invitation.subject": "You're invited to {app}",
+  "mail.invitation.body": "Hi {name}, you've been invited to manage content in {app}. Set your password within 7 days: {link}",
+  "mail.reset.subject": "Reset your {app} password",
+  "mail.reset.body": "Hi {name}, use this link within 60 minutes to choose a new password: {link}. If you didn't ask for this, you can ignore this mail.",
+  "format.kb": "{n} KB",
+  "format.mb": "{n} MB"
 }

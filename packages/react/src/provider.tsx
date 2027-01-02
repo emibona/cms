@@ -14,6 +14,7 @@ import type {
 } from "@oxleaf/core";
 import {
   createContext,
+  use,
   useContext,
   useMemo,
   useState,
@@ -53,16 +54,19 @@ export interface OxleafProviderProps extends RichTextComponents {
   children?: ReactNode;
 }
 
+/** What the hooks read of a page: its props, null on a page without them, and its strings. */
+export interface OxleafPage {
+  value: Props | null;
+  strings?: SiteStrings;
+}
+
 /** What the provider gives the Oxleaf components and hooks below it. */
 export interface OxleafContextValue {
-  value: Props;
-  strings?: SiteStrings;
-  usePageStrings?: () => SiteStrings | undefined;
   /**
-   * A hook that returns the props of the page being rendered, when an entry knows them better
-   * than `value` does (the Inertia entry reads its page); null otherwise.
+   * A hook that returns the page being rendered, when an entry knows it better than the provider
+   * does (the Inertia entry reads its page). It returns null where the entry renders no page.
    */
-  usePageValue: (() => Props | null) | null;
+  usePage: (() => OxleafPage | null) | null;
   blocks: Record<string, ComponentType<BlockComponentProps<any>>>;
   embedConsent?: EmbedConsent;
   nodes: NonNullable<RichTextComponents["nodes"]>;
@@ -73,6 +77,9 @@ export interface OxleafContextValue {
 
 export const OxleafContext = createContext<OxleafContextValue | null>(null);
 
+/** The provider's own page. It changes on every visit, so it is apart from `OxleafContext`. */
+const OxleafPageContext = createContext<OxleafPage>({ value: null });
+
 /** The provider's context in the current component, or null. */
 export function useOxleafContext(): OxleafContextValue | null {
   return useContext(OxleafContext);
@@ -82,33 +89,32 @@ export function useOxleafContext(): OxleafContextValue | null {
 export function OxleafScope({
   value,
   strings,
-  usePageStrings,
-  usePageValue = null,
+  usePage = null,
   blocks,
   embedConsent,
   nodes,
   marks,
   children,
-}: OxleafProviderProps & {
-  usePageValue?: (() => Props | null) | null;
-  usePageStrings?: () => SiteStrings | undefined;
-}): JSX.Element {
+}: Omit<OxleafProviderProps, "value"> &
+  OxleafPage & { usePage?: OxleafContextValue["usePage"] }): JSX.Element {
   const [warned] = useState(() => new Set<string>());
+  const page = useMemo<OxleafPage>(() => ({ value, strings }), [value, strings]);
   const context = useMemo<OxleafContextValue>(
     () => ({
-      value,
-      strings,
-      usePageStrings,
-      usePageValue,
+      usePage,
       blocks: blocks ?? {},
       embedConsent,
       nodes: nodes ?? {},
       marks: marks ?? {},
       warned,
     }),
-    [value, strings, usePageStrings, usePageValue, blocks, embedConsent, nodes, marks, warned],
+    [usePage, blocks, embedConsent, nodes, marks, warned],
   );
-  return <OxleafContext value={context}>{children}</OxleafContext>;
+  return (
+    <OxleafContext value={context}>
+      <OxleafPageContext value={page}>{children}</OxleafPageContext>
+    </OxleafContext>
+  );
 }
 
 /**
@@ -119,37 +125,36 @@ export function OxleafProvider(props: OxleafProviderProps): JSX.Element {
   return <OxleafScope {...props} />;
 }
 
-function useProps(): Props {
+function useCurrentPage(): OxleafPage {
   const context = useContext(OxleafContext);
   if (context === null) throw new Error("@oxleaf/react: render inside <OxleafProvider> first");
-  const page = context.usePageValue === null ? null : context.usePageValue();
-  return page ?? context.value;
+  // Only a component without a page of the entry reads the provider's, so a visit does not render
+  // the others a second time.
+  return context.usePage?.() ?? use(OxleafPageContext);
 }
 
-function hasLeaf(props: Props): props is LeafProps {
+function hasLeaf(props: Props | null): props is LeafProps {
   return typeof props === "object" && props !== null && "leaf" in props;
 }
 
 /** Get `t(key, args)` for the site of the current render, including SSR and not-found pages. */
 export function useStrings(): Translate {
-  const context = useContext(OxleafContext);
-  if (context === null) throw new Error("@oxleaf/react: render inside <OxleafProvider> first");
-  const strings = context.usePageStrings?.() ?? context.strings;
+  const { strings } = useCurrentPage();
   return (key, args) => translate(strings, key, args);
 }
 
 /** The props of the current page; it throws on a page without a leaf, such as the not-found page. */
 export function useLeaf<H extends ContentTypeHandle = ContentTypeHandle>(): LeafProps<H> {
-  const props = useProps();
-  if (!hasLeaf(props)) throw new Error("@oxleaf/react: this page has no leaf");
-  return props as unknown as LeafProps<H>;
+  const { value } = useCurrentPage();
+  if (!hasLeaf(value)) throw new Error("@oxleaf/react: this page has no leaf");
+  return value as unknown as LeafProps<H>;
 }
 
 /** The layout leaf registered under `key`, or null when it is not registered or has no leaf. */
 export function useLayoutLeaf<H extends ContentTypeHandle = ContentTypeHandle>(
   key: string,
 ): LeafData<H> | null {
-  const layout = useProps()?.layout;
+  const layout = useCurrentPage().value?.layout;
   const entry =
     typeof layout === "object" && layout !== null && Object.hasOwn(layout, key)
       ? layout[key]
@@ -157,7 +162,9 @@ export function useLayoutLeaf<H extends ContentTypeHandle = ContentTypeHandle>(
   return (entry ?? null) as LeafData<H> | null;
 }
 
-/** The site of the current page. */
+/** The site of the current page; it throws on a page without Oxleaf props. */
 export function useSite(): SiteProps {
-  return useProps().site;
+  const { value } = useCurrentPage();
+  if (!value) throw new Error("@oxleaf/react: this page has no Oxleaf props");
+  return value.site;
 }

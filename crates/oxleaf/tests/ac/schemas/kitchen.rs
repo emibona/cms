@@ -17,7 +17,7 @@ use oxleaf::schema::{AssetFacts, AssetKind, LeafFacts, RefLookup};
 
 #[derive(ContentType)]
 #[content_type(children(Kitchen))]
-#[tabs(main(en = "Main"), extra(en = "Extra"))]
+#[tabs(main = "Main", extra = "Extra")]
 pub struct Kitchen {
     #[field(required, max = 20)]
     #[indexed]

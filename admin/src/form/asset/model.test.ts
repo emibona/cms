@@ -147,3 +147,69 @@ test("a form edited while a move ran keeps the version before the move, so its n
   expect(dialog?.phase === "ready" ? dialog.view.both : null).toEqual(["credit"]);
   form.destroy();
 });
+
+test("saving an asset that no longer exists opens the trashed dialog without offering a retry", async () => {
+  const data = createDataStub({
+    asset_update: () =>
+      Promise.reject(
+        new AdminError("not_found", 404, "There is no asset a-office.", {
+          resource: "asset",
+          id: "a-office",
+        }),
+      ),
+  });
+  let failed = 0;
+  const form = createAssetForm({
+    asset: asset(1, "images", ""),
+    data,
+    onFailed: () => {
+      failed += 1;
+    },
+  });
+  form.set("credit", "Photo: Ada");
+
+  expect(await form.save()).toBe(false);
+  expect(form.getState().save).toBe("failed");
+  expect(form.conflict.getState().trashed).toEqual({ actor: null, at: null });
+  expect(failed).toBe(0);
+  form.destroy();
+});
+
+test("moving an asset to a folder that no longer exists reports a failure with retry instead of opening the trashed dialog", async () => {
+  let moves = 0;
+  const data = createDataStub({
+    asset_move: () => {
+      moves += 1;
+      return moves === 1
+        ? Promise.reject(
+            new AdminError("not_found", 404, "There is no folder people.", {
+              resource: "folder",
+              id: "people",
+            }),
+          )
+        : Promise.resolve({ asset: asset(2, "people", "") });
+    },
+  });
+  let retry: (() => void) | null = null;
+  let failedKind: string | null = null;
+  const form = createAssetForm({
+    asset: asset(1, "images", ""),
+    data,
+    onFailed: (error, again) => {
+      failedKind = error.kind;
+      retry = again;
+    },
+  });
+  form.set("folder", "people");
+
+  expect(await form.save()).toBe(false);
+  expect(form.getState().save).toBe("failed");
+  expect(form.conflict.getState().trashed).toBeNull();
+  expect(failedKind).toBe("not_found");
+  expect(retry).not.toBeNull();
+
+  (retry as unknown as () => void)();
+  await expect.poll(() => form.getState().save).toBe("saved");
+  expect(form.getState().base.folder).toBe("people");
+  form.destroy();
+});

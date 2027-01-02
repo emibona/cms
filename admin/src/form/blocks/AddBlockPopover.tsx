@@ -4,7 +4,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { blockOf, type BlockDescription, type FieldDescription } from "../../data/schema";
-import { pickLabel, t, useLanguage, type Language } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { AnchoredPopover } from "../../ui/Popover";
 import { INPUT } from "../fields/styles";
@@ -29,12 +29,11 @@ function strings(value: unknown): string[] {
 export function blockSections(
   field: FieldDescription,
   lookup: (handle: string) => BlockDescription | null,
-  language: Language,
 ): Section[] {
   const allowed = strings(field.options["blocks"]);
   const groups = Array.isArray(field.options["groups"])
     ? (field.options["groups"] as unknown[]).filter(
-        (group): group is { label: { en: string }; blocks: unknown } =>
+        (group): group is { label: string; blocks: unknown } =>
           typeof group === "object" && group !== null,
       )
     : [];
@@ -46,7 +45,7 @@ export function blockSections(
       .map(lookup)
       .filter((block): block is BlockDescription => block !== null);
     for (const block of blocks) placed.add(block.handle);
-    if (blocks.length > 0) sections.push({ heading: pickLabel(group.label, language), blocks });
+    if (blocks.length > 0) sections.push({ heading: group.label, blocks });
   }
   const rest = allowed
     .filter((handle) => !placed.has(handle))
@@ -120,11 +119,11 @@ function Body({
   onChoose: (block: BlockDescription) => void;
 }) {
   const { form } = useFormContext();
-  const language = useLanguage();
+  useLanguage();
   const id = useId();
   const [query, setQuery] = useState("");
   const options = useRef(new Map<string, HTMLElement>());
-  const sections = blockSections(field, (handle) => blockOf(form.schema, handle), language);
+  const sections = blockSections(field, (handle) => blockOf(form.schema, handle));
   const total = sections.reduce((sum, section) => sum + section.blocks.length, 0);
   const withFilter = total > FILTER_ABOVE;
   const needle = query.trim().toLowerCase();
@@ -132,7 +131,7 @@ function Body({
     .map((section) => ({
       ...section,
       blocks: section.blocks.filter(
-        (block) => needle === "" || pickLabel(block.label, language).toLowerCase().includes(needle),
+        (block) => needle === "" || block.label.toLowerCase().includes(needle),
       ),
     }))
     .filter((section) => section.blocks.length > 0);
@@ -224,7 +223,7 @@ function Body({
             {section.blocks.map((block) => {
               const index = order.indexOf(block);
               const optionId = `${id}-${block.handle}`;
-              const description = block.help === null ? null : pickLabel(block.help, language);
+              const description = block.help === null ? null : block.help;
               return (
                 <div
                   key={block.handle}
@@ -251,7 +250,7 @@ function Body({
                   </span>
                   <span className="flex flex-col">
                     <span id={`${optionId}-label`} className="text-base font-medium text-text">
-                      {pickLabel(block.label, language)}
+                      {block.label}
                     </span>
                     {/* The option is named by its label and described by this. */}
                     {description === null ? null : (

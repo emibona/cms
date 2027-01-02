@@ -40,8 +40,8 @@ function withForm(options: ResourceFormOptions): SchemaDescription {
         ...(base.schema.content_types ?? []),
         {
           handle: RESOURCE_FORM_TYPE,
-          label: { en: "" },
-          label_plural: { en: "" },
+          label: "",
+          label_plural: "",
           children: [],
           routable: false,
           title: "",

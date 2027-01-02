@@ -56,7 +56,7 @@ fn zoe() -> ProvisionUser {
         id: None,
         name: "Zoe".to_owned(),
         email: "zoe@oxleaf.test".to_owned(),
-        admin_language: AdminLanguage::En,
+        admin_language: AdminLanguage::new("en"),
         password: Some(FIXTURE_PASSWORD.to_owned()),
         status: UserStatus::Active,
         assignments: vec![assignment("manager", group("g"), PanelLimit::All)],
@@ -2768,7 +2768,7 @@ fn invite(name: &str, email: &str, assignments: Vec<AssignmentInput>) -> InviteU
     InviteUser {
         name: name.to_owned(),
         email: email.to_owned(),
-        admin_language: AdminLanguage::En,
+        admin_language: Some(AdminLanguage::new("en")),
         assignments,
     }
 }
@@ -3326,7 +3326,7 @@ async fn ac_ident_34_update_account_shows_in_the_session_and_a_token_may_not_upd
     app.with_session(&s)
         .dispatch(UpdateAccount {
             name: Some("Ada Lovelace".to_owned()),
-            admin_language: Some(AdminLanguage::Nl),
+            admin_language: Some(AdminLanguage::new("nl")),
             theme: Some(Theme::Dark),
         })
         .await
@@ -3408,7 +3408,7 @@ async fn ac_ident_42_the_invitation_mail_is_in_the_new_users_language() {
 
     app.as_user("ada")
         .dispatch(InviteUser {
-            admin_language: AdminLanguage::Nl,
+            admin_language: Some(AdminLanguage::new("nl")),
             ..invite(
                 "Nieuw Persoon",
                 "nieuw@oxleaf.test",
@@ -3631,7 +3631,7 @@ async fn update_user_is_a_no_op_when_nothing_differs_and_the_language_keeps_the_
     let same = ada
         .dispatch(UpdateUser {
             name: Some(" Eddie Editor ".to_owned()),
-            admin_language: Some(AdminLanguage::En),
+            admin_language: Some(AdminLanguage::new("en")),
             ..reassign(eddie, v, vec![on_demo("editor")])
         })
         .await
@@ -3646,7 +3646,7 @@ async fn update_user_is_a_no_op_when_nothing_differs_and_the_language_keeps_the_
             user: eddie,
             base_version: v,
             name: None,
-            admin_language: Some(AdminLanguage::Nl),
+            admin_language: Some(AdminLanguage::new("nl")),
             assignments: None,
         })
         .await
@@ -3855,7 +3855,7 @@ async fn update_account_changes_the_users_own_settings_and_only_the_name_grows_t
     let themed = me
         .dispatch(UpdateAccount {
             name: None,
-            admin_language: Some(AdminLanguage::Nl),
+            admin_language: Some(AdminLanguage::new("nl")),
             theme: Some(Theme::Dark),
         })
         .await
@@ -3873,7 +3873,7 @@ async fn update_account_changes_the_users_own_settings_and_only_the_name_grows_t
     let unchanged = me
         .dispatch(UpdateAccount {
             name: Some("Eddie Editor".to_owned()),
-            admin_language: Some(AdminLanguage::Nl),
+            admin_language: Some(AdminLanguage::new("nl")),
             theme: Some(Theme::Dark),
         })
         .await
@@ -4434,7 +4434,7 @@ fn administrator(email: &str, status: UserStatus, scope: Scope) -> ProvisionUser
         id: None,
         name: "Another Admin".to_owned(),
         email: email.to_owned(),
-        admin_language: AdminLanguage::En,
+        admin_language: AdminLanguage::new("en"),
         password: None,
         status,
         assignments: vec![assignment("administrator", scope, PanelLimit::All)],

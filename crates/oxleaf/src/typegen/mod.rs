@@ -355,10 +355,10 @@ mod tests {
     fn an_interface_without_fields_is_written_on_one_line() {
         let schema = SchemaDescription::from_json(
             r#"{
-  "oxleaf_schema": 1,
+  "oxleaf_schema": 2,
   "content_types": [],
   "blocks": [
-    { "handle": "spacer", "label": { "en": "Spacer" }, "label_plural": { "en": "Spacers" }, "help": null, "icon": null, "fields": [] }
+    { "handle": "spacer", "label": "Spacer", "label_plural": "Spacers", "help": null, "icon": null, "fields": [] }
   ],
   "groups": [],
   "panels": [],

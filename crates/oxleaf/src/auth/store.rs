@@ -83,7 +83,7 @@ impl TryFrom<models::User> for UserRecord {
 
     fn try_from(row: models::User) -> Result<UserRecord, Error> {
         Ok(UserRecord {
-            admin_language: parsed("admin_language", &row.admin_language)?,
+            admin_language: AdminLanguage::new(&row.admin_language),
             theme: parsed("theme", &row.theme)?,
             status: parsed("status", &row.status)?,
             version: u64::try_from(row.version).unwrap_or(0),

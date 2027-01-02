@@ -18,7 +18,7 @@ import { useData } from "../data/context";
 import { contentTypeOf, siteOf, type SchemaDescription } from "../data/schema";
 import { useSessionStore } from "../data/session";
 import { SortableItem, useReorderAnnouncements } from "../form/blocks/sortable";
-import { pickLabel, t, useLanguage } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery } from "../lib/media";
 import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -63,7 +63,7 @@ export function OwnedChildren({
   const data = useData();
   const session = useSessionStore();
   const toasts = useToasts();
-  const language = useLanguage();
+  useLanguage();
   const [saving, setSaving] = useState(false);
   const wide = useMediaQuery(RAIL);
   const group = siteOf(schema, site)?.group;
@@ -80,7 +80,7 @@ export function OwnedChildren({
   );
   const typeLabel = (handle: string) => {
     const type = contentTypeOf(schema, handle);
-    return type === null ? handle : pickLabel(type.label, language);
+    return type === null ? handle : type.label;
   };
   const reorder = async ({ active, over }: DragEndEvent) => {
     if (over === null || active.id === over.id) return;

@@ -67,7 +67,7 @@ import { LeafFormView } from "../form/LeafFormView";
 import { createLeafForm, useFormState, useLeafForm, type LeafForm } from "../form/model";
 import { SlugField } from "../form/SlugField";
 import type { RefSeed } from "../form/refs";
-import { pickLabel, t, tMessage, useLanguage } from "../i18n";
+import { t, tMessage, useLanguage } from "../i18n";
 import { formatTime } from "../i18n/format";
 import { DOCK, RAIL, useMediaQuery, WIDE } from "../lib/media";
 import { isShortcut, modalOpen } from "../lib/shortcuts";
@@ -291,7 +291,7 @@ function Editor({
   const session = useSession();
   const sessionStore = useSessionStore();
   const toasts = useToasts();
-  const language = useLanguage();
+  useLanguage();
   const watcher = useVersionWatcher();
   const place = siteOf(schema, site);
   const siteName = place?.site.name ?? site;
@@ -365,7 +365,6 @@ function Editor({
               parseFieldPath(first.path),
               schema,
               doc.content_type,
-              language,
               api.state.values.fields,
             );
             const message = tMessage(first.key, messageArgs(first.key, first.args ?? {}, schema));
@@ -1109,8 +1108,7 @@ function Editor({
         conflict={conflict}
         form={form}
         schema={schema}
-        language={language}
-        goTo={panel === null ? siteName : pickLabel(panel.label, language)}
+        goTo={panel === null ? siteName : panel.label}
         onGoTo={() => {
           router.setGuard(null);
           // A leaf in no panel: its site, as after a delete.

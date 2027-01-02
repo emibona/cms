@@ -6,7 +6,7 @@ import { useAdminRouter } from "../../app/adminRouter";
 import { typeIcon } from "../../app/navIcons";
 import { contentTypeOf, panelSections, siteOf, type SchemaDescription } from "../../data/schema";
 import { useSession, type SessionData } from "../../data/session";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { useControlProps, useFieldValue, useFormContext, useRenderProbe } from "../Field";
 import { useFormState } from "../model";
@@ -60,16 +60,15 @@ export function RelationField(props: FieldProps) {
   const { form } = useFormContext();
   const router = useAdminRouter();
   const session = useSession();
-  const language = useLanguage();
+  useLanguage();
   useFormState(form, (state) => state.refsVersion);
   const options = props.field.options;
   const to = strings(options["to"]);
   const multiple = options["multiple"] === true;
   const max = typeof options["max"] === "number" ? options["max"] : null;
   const target = contentTypeOf(form.schema, to[0]);
-  const targetLabel =
-    target === null ? pickLabel(props.field.label, language) : pickLabel(target.label, language);
-  const pluralLabel = target === null ? targetLabel : pickLabel(target.label_plural, language);
+  const targetLabel = target === null ? props.field.label : target.label;
+  const pluralLabel = target === null ? targetLabel : target.label_plural;
   const ids = (
     Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]
   ).filter((id): id is string => typeof id === "string");

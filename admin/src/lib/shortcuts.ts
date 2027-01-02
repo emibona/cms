@@ -12,17 +12,26 @@ export function modIsMeta(): boolean {
   return /Mac|iPhone|iPad|iPod/.test(navigator.platform);
 }
 
+/** Whether `value` is a non-ASCII character (such as a Cyrillic, Greek, Hebrew or Arabic letter). */
+function isNonAscii(value: string): boolean {
+  return value.length > 0 && (value.codePointAt(0) ?? 0) > 0x7f;
+}
+
 /**
  * Whether `event` is Mod+`key`, or Mod+Alt+`key` with `alt`, where `key` is a lowercase letter.
  * Only the platform's Mod key counts (Ctrl+Option on macOS is VoiceOver's), Shift is not held, and
- * an event with AltGr down is never a shortcut, so AltGr characters keep working. With Alt the
- * physical key also counts, since Option changes the character on macOS.
+ * an event with AltGr down is never a shortcut, so AltGr characters keep working. With Alt, or when
+ * `event.key` is not an ASCII character (a layout without Latin letters), the physical key also
+ * counts; Latin letters keep using `event.key` so layouts such as AZERTY and Dvorak keep working.
  */
 export function isShortcut(event: ShortcutEvent, key: string, alt = false): boolean {
   if (event.getModifierState("AltGraph") || event.shiftKey || event.altKey !== alt) return false;
   const meta = modIsMeta();
   if (event.metaKey !== meta || event.ctrlKey === meta) return false;
-  return event.key.toLowerCase() === key || (alt && event.code === `Key${key.toUpperCase()}`);
+  return (
+    event.key.toLowerCase() === key ||
+    ((alt || isNonAscii(event.key)) && event.code === `Key${key.toUpperCase()}`)
+  );
 }
 
 /**

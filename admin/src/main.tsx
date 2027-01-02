@@ -14,7 +14,7 @@ import { fetchTransport } from "./data/transport";
 import { createSessionStore } from "./data/session";
 import { EMPTY_DESCRIPTION } from "./data/resources";
 import { createVersionWatcher } from "./data/version";
-import { setExtensionMessages, setLanguage } from "./i18n";
+import { setExtensionMessages, setLanguage, setLanguages } from "./i18n";
 import type { ResourceDescription } from "./resource/types";
 import { setPollInterval } from "./state/config";
 import { createReauth } from "./state/reauth";
@@ -22,10 +22,11 @@ import { applyTheme } from "./ui/theme";
 import "./ui/theme.css";
 
 const boot = readBoot(document);
-// Before the first render: the theme of the setting, and the bundle of the language, so no key is
+// Before the first render: the theme of the setting, and the texts of the language, so no key is
 // ever rendered untranslated.
 applyTheme(boot.theme);
 setAppName(boot.app_name);
+setLanguages(boot.languages);
 await setLanguage(boot.language);
 
 // Local backups of unsaved edits older than seven days go at boot, in a chunk of their own so the
@@ -98,7 +99,7 @@ if (session.get() !== null) {
   // renders, so the navigation never appears after the screen. A chrome chunk that fails to load
   // reloads the page once (`loadChrome`).
   const [schemaOutput, describeOutput] = await Promise.allSettled([
-    client.read("schema_describe", {}),
+    client.read("schema_describe", { language: boot.language }),
     client.read("resource_describe", {}),
     loadChrome(),
   ]);

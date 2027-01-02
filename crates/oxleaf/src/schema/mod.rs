@@ -8,7 +8,7 @@
 //! #[content_type(children(Article))]
 //! pub struct Article {
 //!     #[field(required, max = 120)]
-//!     #[label(en = "Title", nl = "Titel")]
+//!     #[label("Title")]
 //!     pub title: String,
 //!     pub body: RichText,
 //! }
@@ -33,6 +33,7 @@ mod rich_text;
 mod values;
 
 pub use self::builder::{BlockSetDef, SchemaBuilder};
+pub(crate) use self::description::SCHEMA_VERSION;
 pub use self::description::{
     AssetKind, BlockDef, ContentTypeDef, FieldDef, FieldKind, FieldType, GroupDef, LinkType,
     OptionDef, PanelDef, PanelKind, PanelSection, ParentKind, PickerGroup, Precision,
@@ -44,7 +45,8 @@ pub use self::document::{
 pub use self::error::{MigrationIdError, PanelError, SchemaError, SchemaErrors};
 pub use self::field_value::FieldValue;
 pub(crate) use self::json::from_value as description_from_value;
-pub use self::label::{Label, humanize};
+pub(crate) use self::label::for_each_label;
+pub use self::label::humanize;
 pub use self::messages::MESSAGE_KEYS;
 pub(crate) use self::panel::{DeclaredSection, is_path_literal};
 pub use self::panel::{ExcludedBranch, LeafPlace, Panel, PanelPaths, PanelRoot, ResolvedPanel};

@@ -179,10 +179,13 @@ impl Read for AssetList {
             ),
             _ => None,
         };
-        let mut found = rows::library(&exec, folder_key.as_deref(), self.kind).await?;
-        if let Some(types) = &self.types {
-            found.retain(|row| types.contains(&row.kind()));
-        }
+        let mut found = rows::library(
+            &exec,
+            folder_key.as_deref(),
+            self.kind,
+            self.types.as_deref(),
+        )
+        .await?;
         if let Some(matches) = &matches {
             found.retain(|row| matches.contains(&row.id));
         }

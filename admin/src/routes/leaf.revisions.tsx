@@ -30,7 +30,7 @@ import { useSessionStore } from "../data/session";
 import type { DiffItem, FieldDiff } from "../form/compare";
 import { createRefStore, type RefSeed } from "../form/refs";
 import type { Fields } from "../form/types";
-import { t, tEnum, useLanguage, type Language } from "../i18n";
+import { t, tEnum, useLanguage } from "../i18n";
 import { formatDateTime, formatDateTimeRecent, formatNumber } from "../i18n/format";
 import { RAIL, useMediaQuery } from "../lib/media";
 import { actorName as nameOf } from "../state/conflict";
@@ -338,7 +338,6 @@ function CompareView({
   doc,
   schema,
   refs,
-  language,
   sides,
   onlyChanged,
   only,
@@ -348,7 +347,6 @@ function CompareView({
   doc: LeafDoc;
   schema: SchemaDescription;
   refs: RefSeed;
-  language: Language;
   sides: Sides;
   onlyChanged: boolean;
   /** There is no other revision. */
@@ -380,7 +378,6 @@ function CompareView({
     schema,
     doc.content_type,
     createRefStore(refs),
-    language,
   );
   const shown = onlyChanged ? entries.filter((entry) => entry.changed) : entries;
   if (shown.length === 0) {
@@ -430,7 +427,7 @@ export default function View({ props }: ViewProps) {
   const data = useData();
   const toasts = useToasts();
   const sessionStore = useSessionStore();
-  const language = useLanguage();
+  useLanguage();
   const [restoring, setRestoring] = useState(false);
   const [busy, setBusy] = useState(false);
   const [onlyChanged, setOnlyChanged] = useState(true);
@@ -689,7 +686,6 @@ export default function View({ props }: ViewProps) {
             doc={doc}
             schema={schema}
             refs={refSeedOf(props["refs"])}
-            language={language}
             sides={{ from: labelOf(fromValue), to: labelOf(toValue) }}
             onlyChanged={onlyChanged}
             only={revisions.length === 1}

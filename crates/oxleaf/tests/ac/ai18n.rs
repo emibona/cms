@@ -18,7 +18,7 @@ fn html_lang(response: &TestResponse) -> String {
 }
 
 #[laravel::test]
-async fn ac_ai18n_13_the_document_speaks_the_session_language_or_the_browser_one() {
+async fn the_document_speaks_the_session_language_or_the_browser_one() {
     oxleaf::testing::skip_unless_db!(Db::Sqlite);
     let app = TestApp::fixture(Fixture::Ux).await;
 

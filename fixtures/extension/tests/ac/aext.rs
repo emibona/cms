@@ -8,8 +8,11 @@ use oxleaf::id::{LeafId, UserId};
 use oxleaf::{Error, ErrorKind};
 use serde_json::{Value, json};
 
+use crate::support::shop_renamed::ShopRenamed;
 use crate::support::zeta::Zeta;
-use crate::support::{ada_in_dutch, create_variant, describe, get, resource, shop, shop_with};
+use crate::support::{
+    ada_in_dutch, create_variant, describe, get, resource, shop, shop_with, with_extension,
+};
 
 /// The namespaces of `data.nav`, in order.
 fn nav_namespaces(described: &Value) -> Vec<String> {
@@ -53,6 +56,35 @@ async fn ac_aext_02_the_group_follows_the_admin_language() {
         described["nav"][0]["items"][0]["label"],
         json!({ "text": "Varianten" })
     );
+}
+
+#[laravel::test]
+async fn ac_lang_16_a_label_without_a_translation_shows_its_source_text() {
+    let app = with_extension::<ShopRenamed>().build().await;
+    ada_in_dutch(&app).await;
+
+    let described = describe(&app, "ada").await;
+
+    assert_eq!(described["nav"][0]["heading"], json!({ "text": "Winkel" }));
+    assert_eq!(
+        described["nav"][0]["items"][0]["label"],
+        json!({ "text": "Items" })
+    );
+}
+
+#[laravel::test]
+async fn ac_lang_17_a_translation_with_other_arguments_is_not_used() {
+    let app = shop_with(|_| {})
+        .lang("nl", r#"{ "Delete {sku}?": "{code} verwijderen?" }"#)
+        .build()
+        .await;
+    ada_in_dutch(&app).await;
+
+    let described = describe(&app, "ada").await;
+
+    let text = resource(&described, "shop.variants").to_string();
+    assert!(text.contains(r#""text":"Delete {sku}?""#), "{text}");
+    assert!(!text.contains("{code}"), "{text}");
 }
 
 #[laravel::test]

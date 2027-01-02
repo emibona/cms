@@ -27,6 +27,7 @@ For PostgreSQL, set `DB_CONNECTION=postgres` and `DATABASE_URL` in `.env` before
 
 - `src/content/` and `src/oxleaf.rs`: the content model, the sites, panels, roles and image transforms. This is code: change it here, check the change with `cargo run -- oxleaf:schema:diff`, and ship it with a deploy.
 - `resources/js/` contains the Vue site, with a page per content type in `pages/`, a component per block type in `blocks/` and the layout in `components/`.
+- `lang/` contains the translations of the labels in the admin: of your fields, blocks and panels. Each file maps the text in the code to its translation, such as `"News": "Nieuws"` in `nl.json`. `ox.admin_languages` in `src/oxleaf.rs` lists the languages of the admin. Run `cargo run -- oxleaf:lang:check` to see what is missing.
 - `resources/strings/` contains the site's interface text. Define a key with English `text` and a translator `description` in `en.json`, then translate it in `nl.json`. For a new language, chain `.locale` on `ox.strings` in `src/oxleaf.rs`. Use `const t = useStrings()` and `t("category.empty")` in a component. Run `cargo run -- oxleaf:strings:check` until every key has a translation. Review unused keys by hand.
 - `database/oxleaf-schema.json` and `resources/js/types/oxleaf.d.ts`: the schema snapshot and the site's field types, both generated and committed.
 - `src/seed.rs`: the demo content behind `db:seed`.

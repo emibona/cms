@@ -12,7 +12,7 @@ it was built. It describes the plan, not dates.
 - Drafts, revisions, publishing and scheduled publishing.
 - Multilingual content and multisite, with site groups. A site can follow another site of its
   group: new blocks and edits arrive there as a draft, and translations and local changes stay.
-- An admin in English and Dutch, on a desktop, a tablet and a phone, with live preview, a light and a
+- An admin in English and Dutch, or in any language a site adds, on a desktop, a tablet and a phone, with live preview, a light and a
   dark theme, and a table editor for repeatable rows.
 - Site renderers: Inertia Vue, Inertia React and minijinja views. Starter kits for Vue and React,
   and `npm create oxleaf` to start a site with one command.

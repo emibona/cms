@@ -1,4 +1,4 @@
-// expect: labels take language = "text" pairs
+// expect: a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json
 //
 // AC-SCHEMA-74: a label value forwarded by a declarative macro must still be a string literal.
 
@@ -12,7 +12,7 @@ pub struct Teaser {
 macro_rules! product_blocks {
     ($group:literal) => {
         #[derive(BlockSet)]
-        #[picker(product(nl = $group))]
+        #[picker(product = $group)]
         pub enum ProductBlock {
             #[picker(product)]
             Teaser(Teaser),

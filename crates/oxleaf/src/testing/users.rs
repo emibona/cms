@@ -92,12 +92,7 @@ pub(crate) async fn provision_user(
     password: Option<&str>,
     last_sign_in_at: Option<Timestamp>,
 ) {
-    let admin_language = user.admin_language.parse().unwrap_or_else(|_| {
-        panic!(
-            "seed user {:?}: unknown admin language {:?}",
-            user.name, user.admin_language
-        )
-    });
+    let admin_language = crate::auth::AdminLanguage::new(user.admin_language);
     let mut tx = storage
         .begin()
         .await

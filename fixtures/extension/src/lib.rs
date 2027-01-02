@@ -33,7 +33,7 @@ use oxleaf::audit::{ActorKind, ActorRef, AuditCode, AuditList, AuditLog, TargetK
 use oxleaf::auth::{Capability, ExtensionCapability, LeafAction};
 use oxleaf::id::LeafId;
 use oxleaf::query::Page;
-use oxleaf::schema::{FieldPath, FieldType, Label, Problem, Tier};
+use oxleaf::schema::{FieldPath, FieldType, Problem, Tier};
 use oxleaf::storage::{StorageRead, Version};
 use oxleaf::{Error, ErrorKind, Extension, action::ExtensionBuilder};
 use serde::{Deserialize, Serialize};
@@ -41,12 +41,14 @@ use serde_json::{Value, json};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
-/// The framework provider of the shop: the migration of `shop_variants`.
+/// The framework provider of the shop: the migration of `shop_variants` and the translations of
+/// its labels.
 pub struct ShopServiceProvider;
 
 impl ServiceProvider for ShopServiceProvider {
     fn register(&self, app: &mut Registrar) {
         app.migrations().add(migrations());
+        app.translations(laravel::embed!("lang"));
     }
 }
 
@@ -70,12 +72,12 @@ impl Extension for Shop {
     const NAMESPACE: &'static str = "shop";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
-    fn label() -> Label {
-        both("Shop", "Winkel")
+    fn label() -> &'static str {
+        "Shop"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
-        register(ext, ("Variants", "Varianten").into());
+        register(ext, "Variants".into());
     }
 }
 
@@ -83,39 +85,15 @@ impl Extension for Shop {
 /// is the shop under another resource label.
 pub fn register(ext: &mut ExtensionBuilder, label: Text) {
     ext.table(TABLE)
-        .capability(VIEW, both("View variants", "Varianten bekijken"))
-        .capability(MANAGE, both("Manage variants", "Varianten beheren"))
-        .audit_code(
-            "shop.variant_created",
-            both("Created variant", "Variant toegevoegd"),
-        )
-        .audit_code(
-            "shop.variant_updated",
-            both("Updated variant", "Variant bijgewerkt"),
-        )
-        .audit_code(
-            "shop.variant_deleted",
-            both("Deleted variant", "Variant verwijderd"),
-        )
-        .target_kind(
-            TargetKind::extension(VARIANT_KIND),
-            both("Variant", "Variant"),
-        )
-        .message(
-            SKU_TAKEN,
-            both("This SKU is already used.", "Deze SKU is al in gebruik."),
-        )
-        .message(
-            SKU_INVALID,
-            both(
-                "Use 3 to 32 capitals, digits and hyphens.",
-                "Gebruik 3 tot 32 hoofdletters, cijfers en streepjes.",
-            ),
-        )
-        .message(
-            PRICE_NEGATIVE,
-            both("Enter 0 or more.", "Vul 0 of meer in."),
-        )
+        .capability(VIEW, "View variants")
+        .capability(MANAGE, "Manage variants")
+        .audit_code("shop.variant_created", "Created variant")
+        .audit_code("shop.variant_updated", "Updated variant")
+        .audit_code("shop.variant_deleted", "Deleted variant")
+        .target_kind(TargetKind::extension(VARIANT_KIND), "Variant")
+        .message(SKU_TAKEN, "This SKU is already used.")
+        .message(SKU_INVALID, "Use 3 to 32 capitals, digits and hyphens.")
+        .message(PRICE_NEGATIVE, "Enter 0 or more.")
         .action::<CreateVariant>()
         .action::<UpdateVariant>()
         .action::<DeleteVariant>()
@@ -123,102 +101,88 @@ pub fn register(ext: &mut ExtensionBuilder, label: Text) {
         .read::<VariantGet>()
         .resource(variants(label))
         .leaf_slot(
-            LeafSlot::tab("variants", ("Variants", "Varianten"))
+            LeafSlot::tab("variants", "Variants")
                 .content_types(&["article"])
                 .resource("variants"),
         )
         .leaf_slot(
-            LeafSlot::card("variant-card", ("Variants", "Varianten"))
+            LeafSlot::card("variant-card", "Variants")
                 .content_types(&["page"])
                 .resource("variants")
                 .limit(3),
         );
 }
 
-fn both(english: &str, dutch: &str) -> Label {
-    Label::new(english).with("nl", dutch)
-}
-
 /// The resource `shop.variants`.
 fn variants(label: Text) -> Resource {
     let view = [Permission::Capability(Capability::Extension(VIEW))];
     let delete = |variant: Ref| {
-        Control::dispatch("shop_variant_delete", ("Delete", "Verwijderen"))
+        Control::dispatch("shop_variant_delete", "Delete")
             .input("variant", variant)
             .confirm(
-                Confirm::new(("Delete {sku}?", "{sku} verwijderen?"))
-                    .confirm_label(("Delete", "Verwijderen"))
+                Confirm::new("Delete {sku}?")
+                    .confirm_label("Delete")
                     .danger(),
             )
     };
     Resource::new("variants", label)
-        .singular(("Variant", "Variant"))
+        .singular("Variant")
         .icon("layers")
         .needs(view)
         .title("sku")
         .audit_target(TargetKind::extension(VARIANT_KIND))
         .index(
             Table::read("shop_variant_list")
-                .search(("Search variants", "Varianten zoeken"))
+                .search("Search variants")
+                .column(Column::text("sku", "SKU").sortable("sku").link_to_detail())
+                .column(Column::text("label", "Label"))
+                .column(Column::number("price", "Price").sortable("price"))
                 .column(
-                    Column::text("sku", ("SKU", "SKU"))
-                        .sortable("sku")
-                        .link_to_detail(),
+                    Column::badge("active", "Status")
+                        .tone("true", Tone::Success, "Active")
+                        .tone("false", Tone::Neutral, "Inactive"),
                 )
-                .column(Column::text("label", ("Label", "Label")))
-                .column(Column::number("price", ("Price", "Prijs")).sortable("price"))
-                .column(
-                    Column::badge("active", ("Status", "Status"))
-                        .tone("true", Tone::Success, ("Active", "Actief"))
-                        .tone("false", Tone::Neutral, ("Inactive", "Inactief")),
-                )
-                .column(Column::datetime("updated_at", ("Updated", "Bijgewerkt")))
+                .column(Column::datetime("updated_at", "Updated"))
                 .filter(Filter::radio(
                     "active",
-                    ("Status", "Status"),
+                    "Status",
                     Options::Fixed(vec![
-                        ("", ("All", "Alle").into()),
-                        ("true", ("Active", "Actief").into()),
-                        ("false", ("Inactive", "Inactief").into()),
+                        ("", "All".into()),
+                        ("true", "Active".into()),
+                        ("false", "Inactive".into()),
                     ]),
                 ))
                 .sort(["sku", "price"], "sku")
-                .header_control(Control::create().label(("Add variant", "Variant toevoegen")))
+                .header_control(Control::create().label("Add variant"))
                 .row_control(edit(Ref::Row("id")))
                 .row_control(delete(Ref::Row("id")).success(Success::new().then(Then::RemoveRow)))
-                .empty(("No variants yet.", "Nog geen varianten."))
-                .filtered_empty((
-                    "No variants match these filters.",
-                    "Geen varianten voldoen aan deze filters.",
-                )),
+                .empty("No variants yet.")
+                .filtered_empty("No variants match these filters."),
         )
         .create(
             Form::create("shop_variant_create")
-                .dialog(("Add variant", "Variant toevoegen"))
+                .dialog("Add variant")
                 .field(
-                    FormField::of(FieldType::Relation, "leaf", ("Leaf", "Item"))
+                    FormField::of(FieldType::Relation, "leaf", "Leaf")
                         .required()
                         .relation(&["article"]),
                 )
                 .field(
-                    FormField::of(FieldType::Text, "sku", ("SKU", "SKU"))
+                    FormField::of(FieldType::Text, "sku", "SKU")
                         .required()
                         .limits(FieldLimits::new().max_length(32)),
                 )
                 .field(
-                    FormField::of(FieldType::Text, "label", ("Label", "Label"))
+                    FormField::of(FieldType::Text, "label", "Label")
                         .limits(FieldLimits::new().max_length(80)),
                 )
                 .field(
-                    FormField::of(FieldType::Number, "price", ("Price", "Prijs"))
+                    FormField::of(FieldType::Number, "price", "Price")
                         .required()
                         .limits(FieldLimits::new().min(0.0).integer()),
                 )
-                .field(
-                    FormField::of(FieldType::Boolean, "active", ("Active", "Actief"))
-                        .default(json!(true)),
-                )
-                .submit(("Create", "Toevoegen"))
+                .field(FormField::of(FieldType::Boolean, "active", "Active").default(json!(true)))
+                .submit("Create")
                 .success(Success::new()),
         )
         .detail(
@@ -228,15 +192,15 @@ fn variants(label: Text) -> Resource {
                     delete(Ref::Record("id")).success(Success::new().then(Then::ToIndex)),
                 )
                 .section(Section::Fields {
-                    heading: Some(("Variant details", "Variantgegevens").into()),
+                    heading: Some("Variant details".into()),
                     columns: vec![
-                        Column::text("label", ("Label", "Label")),
-                        Column::number("price", ("Price", "Prijs")),
-                        Column::badge("active", ("Status", "Status"))
-                            .tone("true", Tone::Success, ("Active", "Actief"))
-                            .tone("false", Tone::Neutral, ("Inactive", "Inactief")),
-                        Column::text("leaf_title", ("Leaf", "Item")),
-                        Column::datetime("updated_at", ("Updated", "Bijgewerkt")),
+                        Column::text("label", "Label"),
+                        Column::number("price", "Price"),
+                        Column::badge("active", "Status")
+                            .tone("true", Tone::Success, "Active")
+                            .tone("false", Tone::Neutral, "Inactive"),
+                        Column::text("leaf_title", "Leaf"),
+                        Column::datetime("updated_at", "Updated"),
                     ],
                 }),
         )
@@ -244,27 +208,23 @@ fn variants(label: Text) -> Resource {
 
 /// "Edit": the update form as a dialog, for the variant `variant` refers to.
 fn edit(variant: Ref) -> Control {
-    Control::dispatch("shop_variant_update", ("Edit", "Bewerken"))
+    Control::dispatch("shop_variant_update", "Edit")
         .input("variant", variant)
         .form(
             Form::update("shop_variant_update")
-                .dialog(("Edit variant", "Variant bewerken"))
+                .dialog("Edit variant")
                 .version("version")
                 .field(
-                    FormField::of(FieldType::Text, "label", ("Label", "Label"))
+                    FormField::of(FieldType::Text, "label", "Label")
                         .limits(FieldLimits::new().max_length(80)),
                 )
                 .field(
-                    FormField::of(FieldType::Number, "price", ("Price", "Prijs"))
+                    FormField::of(FieldType::Number, "price", "Price")
                         .required()
                         .limits(FieldLimits::new().min(0.0).integer()),
                 )
-                .field(FormField::of(
-                    FieldType::Boolean,
-                    "active",
-                    ("Active", "Actief"),
-                ))
-                .submit(("Save", "Opslaan")),
+                .field(FormField::of(FieldType::Boolean, "active", "Active"))
+                .submit("Save"),
         )
 }
 

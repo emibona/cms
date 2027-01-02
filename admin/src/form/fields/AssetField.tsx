@@ -9,7 +9,7 @@ import { useData } from "../../data/context";
 import { siteOf } from "../../data/schema";
 import { useSession } from "../../data/session";
 import type { UploadedAsset } from "../../data/upload";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { formatDimensions } from "../../i18n/format";
 import { RAIL, useMediaQuery } from "../../lib/media";
 import { Button, IconButton } from "../../ui/Button";
@@ -152,7 +152,7 @@ export function AssetField(props: FieldProps) {
   const { form } = useFormContext();
   const data = useData();
   const session = useSession();
-  const language = useLanguage();
+  useLanguage();
   useFormState(form, (state) => state.refsVersion);
   const options = props.field.options;
   const multiple = options["multiple"] === true;
@@ -160,7 +160,7 @@ export function AssetField(props: FieldProps) {
   const accept = Array.isArray(options["accept"])
     ? (options["accept"] as unknown[]).filter((kind): kind is string => typeof kind === "string")
     : null;
-  const label = pickLabel(props.field.label, language);
+  const label = props.field.label;
   const ids = idsOf(value);
   const current = () => idsOf(form.getValue(props.name));
   const [picking, setPicking] = useState(false);

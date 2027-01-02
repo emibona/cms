@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import contract from "../../tests/fixtures/contract.gen.json";
 import { ENUMS } from "../data/contract.gen";
-import { checkBundles, genderProblems } from "./check";
+import { checkBundle, genderProblems } from "./check";
 import { enumKey, setMessages, t, type EnumFamily } from "./index";
 import english from "./locales/en.json";
 import dutch from "./locales/nl.json";
@@ -13,25 +13,48 @@ beforeEach(() => {
   setMessages("en", english);
 });
 
-test("AC-AI18N-01 both bundles hold the same keys, and every message parses with the same arguments", () => {
-  expect(Object.keys(nl).sort()).toEqual(Object.keys(en).sort());
-  for (const [key, value] of Object.entries(en)) expect(value.trim(), key).not.toBe("");
-  for (const [key, value] of Object.entries(nl)) expect(value.trim(), key).not.toBe("");
-  expect(checkBundles(en, nl)).toEqual([]);
-
-  // The check itself finds each kind of problem.
-  const broken = { ...nl, "leaf.save": " ", "move.done": "{title", "list.add": "{kind} toevoegen" };
-  delete (broken as Record<string, string>)["nav.main"];
-  const problems = checkBundles(en, broken);
-  expect(problems).toContain("nav.main: only in en.json");
-  expect(problems).toContain("leaf.save: empty in nl.json");
-  expect(problems.some((line) => line.startsWith("move.done: nl.json does not parse"))).toBe(true);
-  expect(problems.some((line) => line.startsWith("list.add: arguments differ"))).toBe(true);
+test("AC-AI18N-02 no core language has an inflected word before a label", () => {
+  expect(genderProblems("en", en)).toEqual([]);
+  expect(genderProblems("nl", nl)).toEqual([]);
 });
 
-test("AC-AI18N-02 the gender rule finds an inflected nieuw before a label argument", () => {
-  expect(genderProblems(nl)).toEqual([]);
-  expect(genderProblems({ ...nl, "list.add": "Nieuwe {type}" })).toEqual(["list.add"]);
+test("AC-AI18N-01 every core language has the texts of English", () => {
+  expect(checkBundle(en, "en", en)).toEqual([]);
+  expect(checkBundle(en, "nl", nl)).toEqual([]);
+
+  // The check itself finds each kind of problem.
+  const broken: Record<string, string> = {
+    ...nl,
+    "leaf.save": " ",
+    "move.done": "{title",
+    "relation.choose": "{kind} kiezen",
+  };
+  delete broken["nav.main"];
+  const problems = checkBundle(en, "nl", broken);
+  expect(problems).toContain("nav.main: missing in nl.json");
+  expect(problems).toContain("leaf.save: empty in nl.json");
+  expect(problems.some((line) => line.startsWith("move.done: nl.json does not parse"))).toBe(true);
+  expect(problems.some((line) => line.startsWith("relation.choose: arguments differ"))).toBe(true);
+});
+
+test("AC-LANG-27 the check knows the plurals and the inflected words of each language", () => {
+  expect(checkBundle(en, "nl", { ...nl, "list.add": "Een {type} toevoegen" })).toEqual([
+    "list.add: an inflected word before a label in nl.json",
+  ]);
+  expect(genderProblems("de", { "list.add": "Neuen {type} hinzufügen" })).toEqual([
+    "list.add: an inflected word before a label in de.json",
+  ]);
+  const source = { n: "{n, plural, one {# problem} other {# problems}}" };
+  const french = { n: "{n, plural, one {# problème} other {# problèmes}}" };
+  expect(checkBundle(source, "fr", french)).toEqual(["n: no plural many in fr.json"]);
+});
+
+test("AC-LANG-25 German keeps the capital of a label in mid-sentence", () => {
+  setMessages("de", { ...english, "list.empty": "Noch keine {plural}" });
+  expect(t("list.empty", { plural: "Artikel" })).toBe("Noch keine Artikel");
+  setMessages("nl", { ...dutch, "list.empty": "Nog geen {plural}" });
+  expect(t("list.empty", { plural: "Artikel" })).toBe("Nog geen artikel");
+  setMessages("en", english);
 });
 
 const FAMILIES: Readonly<Record<EnumFamily, keyof typeof ENUMS>> = {
@@ -47,7 +70,6 @@ const FAMILIES: Readonly<Record<EnumFamily, keyof typeof ENUMS>> = {
   "asset.type": "asset_type",
   "trash.kind": "trash_kind",
   theme: "theme",
-  language: "admin_language",
   "panel.kind": "panel_kind",
   "error.kind": "error_kind",
 };

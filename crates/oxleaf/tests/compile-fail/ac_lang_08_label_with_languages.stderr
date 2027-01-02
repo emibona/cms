@@ -1,0 +1,5 @@
+error: a label takes one text, as in #[label("Title")]; translations go in lang/<locale>.json
+ --> tests/compile-fail/ac_lang_08_label_with_languages.rs:9:13
+  |
+9 |     #[label(en = "Title", nl = "Titel")]
+  |             ^^

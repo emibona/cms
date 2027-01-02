@@ -67,44 +67,25 @@ fn block_field<'a>(description: &'a Value, block: &str, field: &str) -> &'a Valu
 }
 
 #[laravel::test]
-async fn ac_schema_03_labels_name_only_the_languages_they_declare() {
+async fn ac_lang_07_a_label_is_its_source_text() {
     let (_, json) = ux().await;
 
-    assert_eq!(
-        content_type_field(&json, "article", "title")["label"],
-        json!({ "en": "Title", "nl": "Titel" })
-    );
-    let site_name = &content_type_field(&json, "settings", "site_name")["label"];
-    assert_eq!(site_name, &json!({ "en": "Site name" }));
-    assert!(site_name.get("nl").is_none());
-}
-
-#[laravel::test]
-async fn ac_schema_04_a_plural_label_is_declared_or_derived() {
-    let (_, json) = ux().await;
-
-    assert_eq!(
-        by_handle(&json["content_types"], "article")["label_plural"],
-        json!({ "en": "Articles", "nl": "Artikelen" })
-    );
-    assert_eq!(
-        by_handle(&json["blocks"], "column")["label_plural"]["en"],
-        "Columns"
-    );
-}
-
-#[laravel::test]
-async fn ac_schema_05_a_struct_field_takes_its_groups_label_and_a_list_its_humanized_handle() {
-    let (_, json) = ux().await;
-
-    assert_eq!(
-        content_type_field(&json, "article", "seo")["label"],
-        json!({ "en": "SEO" })
-    );
-    assert_eq!(
-        content_type_field(&json, "menu", "items")["label"],
-        json!({ "en": "Items" })
-    );
+    for (content_type, field, label) in [
+        ("article", "title", "Title"),
+        ("settings", "site_name", "Site name"),
+        // A struct field takes the label of its group, a list its humanized handle.
+        ("article", "seo", "SEO"),
+        ("menu", "items", "Items"),
+    ] {
+        assert_eq!(
+            content_type_field(&json, content_type, field)["label"],
+            label
+        );
+    }
+    let article = by_handle(&json["content_types"], "article");
+    assert_eq!(article["label_plural"], "Articles");
+    let column = by_handle(&json["blocks"], "column");
+    assert_eq!(column["label_plural"], "Columns");
 }
 
 #[laravel::test]
@@ -233,7 +214,7 @@ async fn ac_schema_35_a_type_without_a_title_field_gets_the_implicit_one_first()
     assert_eq!(title["implicit"], true);
     assert_eq!(title["type"], "text");
     assert_eq!(title["required"], true);
-    assert_eq!(title["label"], json!({ "en": "Title", "nl": "Titel" }));
+    assert_eq!(title["label"], "Title");
     assert_eq!(title["options"], json!({ "multiline": false, "max": 120 }));
     assert_eq!(
         handles(&content_type("settings")["fields"]),
@@ -470,7 +451,7 @@ async fn ac_schema_39_the_canonical_json_is_byte_identical_across_apps() {
             "rich_text"
         ]
     );
-    assert_eq!(value["oxleaf_schema"], 1);
+    assert_eq!(value["oxleaf_schema"], 2);
     assert_eq!(handles(&value["content_types"]), ["kitchen", "person"]);
     assert_eq!(handles(&value["blocks"]), ["box", "note"]);
 }
@@ -642,10 +623,7 @@ async fn ac_schema_54_width_and_help_are_in_the_description() {
 
     let subtitle = content_type_field(&value, "book", "subtitle");
     assert_eq!(subtitle["width"], "half");
-    assert_eq!(
-        subtitle["help"],
-        json!({ "en": "Shown on the cover.", "nl": "Staat op de omslag." })
-    );
+    assert_eq!(subtitle["help"], "Shown on the cover.");
 
     let name = content_type_field(&value, "book", "name");
     assert_eq!(name["width"], "full");
@@ -661,8 +639,8 @@ async fn ac_schema_55_options_defaults_and_bounds_are_in_the_description() {
     assert_eq!(
         mode["options"]["options"],
         json!([
-            { "value": "fast", "label": { "en": "Fast" } },
-            { "value": "slow", "label": { "en": "Slow" } }
+            { "value": "fast", "label": "Fast" },
+            { "value": "slow", "label": "Slow" }
         ])
     );
     assert_eq!(mode["options"]["nullable"], false);
@@ -816,19 +794,19 @@ async fn the_description_reads_back_from_its_canonical_json() {
 
 #[test]
 fn from_json_is_strict() {
-    let empty = r#"{"oxleaf_schema":1,"content_types":[],"blocks":[],"groups":[],"panels":[],"rich_text":{"mark_order":["link","bold","italic","underline","strike","code"],"url_schemes":["http","https"]}}"#;
+    let empty = r#"{"oxleaf_schema":2,"content_types":[],"blocks":[],"groups":[],"panels":[],"rich_text":{"mark_order":["link","bold","italic","underline","strike","code"],"url_schemes":["http","https"]}}"#;
     assert!(SchemaDescription::from_json(empty).is_ok());
 
     let cases = [
         ("[".to_owned(), "not JSON"),
-        (r#"{"oxleaf_schema":1}"#.to_owned(), "lacks the member"),
+        (r#"{"oxleaf_schema":2}"#.to_owned(), "lacks the member"),
         (
             empty.replace("\"groups\":[]", "\"groups\":[],\"globals\":[]"),
             "unknown member `globals`",
         ),
         (
-            empty.replace("\"oxleaf_schema\":1", "\"oxleaf_schema\":2"),
-            "`oxleaf_schema` must be 1",
+            empty.replace("\"oxleaf_schema\":2", "\"oxleaf_schema\":1"),
+            "`oxleaf_schema` must be 2",
         ),
         (
             empty.replace("\"blocks\":[]", "\"blocks\":{}"),
@@ -864,7 +842,7 @@ async fn an_app_boots_from_a_loaded_description() {
 async fn a_loaded_description_that_does_not_read_stops_the_boot() {
     let failure = TestApp::builder()
         .configure(|ox| {
-            ox.load_description("{\"oxleaf_schema\": 1}");
+            ox.load_description("{\"oxleaf_schema\": 2}");
             crate::schemas::main_group(ox);
         })
         .try_build()
@@ -970,14 +948,14 @@ async fn the_seo_group_is_declared_in_the_crate() {
     let value = description.to_value();
 
     let seo = by_handle(&value["groups"], "seo");
-    assert_eq!(seo["label"], json!({ "en": "SEO" }));
+    assert_eq!(seo["label"], "SEO");
     assert_eq!(
         handles(&seo["fields"]),
         ["meta_title", "meta_description", "og_image", "no_index"]
     );
     assert_eq!(
         by_handle(&seo["fields"], "meta_title")["label"],
-        json!({ "en": "Meta title" })
+        "Meta title"
     );
     assert_eq!(
         by_handle(&seo["fields"], "og_image")["options"],
@@ -985,11 +963,11 @@ async fn the_seo_group_is_declared_in_the_crate() {
     );
     assert_eq!(
         by_handle(&seo["fields"], "no_index")["label"],
-        json!({ "en": "Hide from search engines", "nl": "Verbergen voor zoekmachines" })
+        "Hide from search engines"
     );
     // An embedded struct without its own label takes the group's label.
     let field = content_type_field(&value, "seo-page", "seo");
-    assert_eq!(field["label"], json!({ "en": "SEO" }));
+    assert_eq!(field["label"], "SEO");
     assert_eq!(
         field["default"],
         json!({ "meta_title": "", "meta_description": "", "og_image": null, "no_index": false })
@@ -1517,28 +1495,22 @@ async fn ac_schema_73_labels_forwarded_by_declarative_macros_are_read_through() 
     let json = description.to_value();
 
     let teaser = by_handle(&json["blocks"], "teaser");
-    assert_eq!(
-        teaser["label"],
-        json!({ "en": "Teaser", "nl": "Uitgelicht" })
-    );
-    assert_eq!(teaser["label_plural"]["en"], "Teaser blocks");
-    assert_eq!(
-        teaser["help"],
-        json!({ "en": "One product in the spotlight." })
-    );
+    assert_eq!(teaser["label"], "Uitgelicht");
+    assert_eq!(teaser["label_plural"], "Teaser blocks");
+    assert_eq!(teaser["help"], "One product in the spotlight.");
     assert_eq!(
         block_field(&json, "teaser", "heading")["label"],
-        json!({ "en": "Heading", "nl": "Uitgelicht" })
+        "Uitgelicht"
     );
     assert_eq!(
         by_handle(&json["content_types"], "card")["tabs"],
-        json!([{ "handle": "main", "label": { "en": "Main", "nl": "Inhoud" } }])
+        json!([{ "handle": "main", "label": "Inhoud" }])
     );
     assert_eq!(
         content_type_field(&json, "card", "blocks")["options"]["groups"],
         json!([{
             "handle": "product",
-            "label": { "en": "Product", "nl": "Productblokken" },
+            "label": "Productblokken",
             "blocks": ["teaser"],
         }])
     );

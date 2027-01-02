@@ -27,7 +27,7 @@ import { SLUG_PATH } from "../form/types";
 import { createLeafForm, useFormState, useLeafForm, type LeafForm } from "../form/model";
 import { SlugField, SlugPath } from "../form/SlugField";
 import { blankFields } from "../form/blank";
-import { pickLabel, t, useLanguage } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { RAIL, useMediaQuery, WIDE } from "../lib/media";
 import { isShortcut, modalOpen } from "../lib/shortcuts";
 import { Button } from "../ui/Button";
@@ -64,11 +64,11 @@ function Creator({
   const data = useData();
   const session = useSession();
   const sessionStore = useSessionStore();
-  const language = useLanguage();
+  useLanguage();
   const place = useCurrentSite();
   const toasts = useToasts();
   const watcher = useVersionWatcher();
-  const typeLabel = pickLabel(type.label, language);
+  const typeLabel = type.label;
   const breadcrumb = (props["breadcrumb"] ?? {}) as { panel?: string | null };
   const mayPublish = siteAccess(session, site)?.leaf_actions.includes("publish") ?? false;
 

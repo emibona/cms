@@ -3,7 +3,7 @@ import { Download, Info } from "lucide-react";
 import { useRef, useSyncExternalStore } from "react";
 import { contentTypeOf, type SchemaDescription } from "../data/schema";
 import type { LeafForm } from "../form/model";
-import { pickLabel, t, type Language } from "../i18n";
+import { t } from "../i18n";
 import { formatTime } from "../i18n/format";
 import { AlertDialog } from "../ui/AlertDialog";
 import { Avatar, initials } from "../ui/Avatar";
@@ -276,14 +276,12 @@ export function LeafConflictDialogs({
   conflict,
   form,
   schema,
-  language,
   goTo,
   onGoTo,
 }: {
   conflict: LeafConflict;
   form: LeafForm;
   schema: SchemaDescription;
-  language: Language;
   /** The leaf's panel, or its site when it is in no panel: the name in "Go to {name}". */
   goTo: string;
   /** Leaves for that panel or site, without the unsaved-changes guard. */
@@ -293,7 +291,7 @@ export function LeafConflictDialogs({
   const label = (key: string) => {
     if (key === SLUG_KEY) return t("leaf.slug");
     const field = fields.find((candidate) => candidate.handle === key);
-    return field === undefined ? key : pickLabel(field.label, language);
+    return field === undefined ? key : field.label;
   };
   return (
     <ConflictDialogs

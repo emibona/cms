@@ -43,6 +43,7 @@ pub mod editorial;
 pub mod embed;
 pub mod id;
 pub mod install;
+mod language;
 #[cfg(feature = "mcp")]
 pub mod mcp;
 pub mod migrate;
@@ -103,6 +104,11 @@ pub struct Oxleaf {
     pub(crate) extensions: Vec<crate::action::RegisteredExtension>,
     /// The order of the extension groups in the admin's sidebar and the hidden ones.
     pub(crate) navigation: crate::admin::Navigation,
+    /// The languages of the admin and its registered texts.
+    pub(crate) languages: crate::language::Registration,
+    /// The translations of a test fixture's labels, registered as a package's.
+    #[cfg(feature = "testing")]
+    pub(crate) translations: Vec<laravel::embed::Embedded>,
     /// The renderer and the delivery options registered on it.
     pub(crate) delivery: crate::delivery::Delivery,
     /// The canonical JSON of `load_description`, which replaces the registered types.
@@ -135,6 +141,9 @@ impl Oxleaf {
             assets: crate::asset::AssetConfig::default(),
             extensions: Vec::new(),
             navigation: crate::admin::Navigation::default(),
+            languages: crate::language::Registration::default(),
+            #[cfg(feature = "testing")]
+            translations: Vec::new(),
             delivery: crate::delivery::Delivery::default(),
             #[cfg(feature = "testing")]
             description: None,
@@ -172,6 +181,38 @@ impl Oxleaf {
         let mut group = SiteGroupBuilder::new(handle);
         define(&mut group);
         self.site_groups.push(group);
+        self
+    }
+
+    /// The languages of the admin, as BCP 47 tags in the order a person chooses from. The first is
+    /// what a person gets when nothing else decides. Without a call the admin is in English.
+    ///
+    /// A language needs the admin's own texts: Oxleaf ships English and Dutch, and
+    /// [`admin_texts`](Self::admin_texts) adds others. A regional tag such as `nl-BE` uses the texts
+    /// of its language. The labels of the content model, the panels, the roles and the extensions
+    /// are translated in `lang/<locale>.json`. A later call replaces the list. The boot stops for an
+    /// empty list, a tag that is none or is listed twice, and a language without texts.
+    ///
+    /// ```ignore
+    /// ox.admin_languages(["en", "nl"]);
+    /// ```
+    pub fn admin_languages(&mut self, tags: impl IntoIterator<Item = &'static str>) -> &mut Self {
+        self.languages.offered = Some(tags.into_iter().collect());
+        self
+    }
+
+    /// The admin's own texts in a language: a flat JSON object from key to ICU message. It adds a
+    /// language Oxleaf does not ship, or changes single texts of one it does. A later call wins.
+    ///
+    /// A key without a text shows the next language of the tag's chain, and English last. An entry
+    /// that does not fit this version of Oxleaf is left out, with a warning at boot.
+    ///
+    /// ```ignore
+    /// ox.admin_languages(["en", "pl"]);
+    /// ox.admin_texts("pl", include_str!("../resources/admin/pl.json"));
+    /// ```
+    pub fn admin_texts(&mut self, tag: &'static str, json: &'static str) -> &mut Self {
+        self.languages.texts.push((tag, json));
         self
     }
 

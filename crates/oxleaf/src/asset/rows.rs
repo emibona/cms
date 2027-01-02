@@ -288,11 +288,12 @@ pub(crate) async fn by_id_for_update(
 }
 
 /// The library's assets (not in the trash), optionally only those directly in one folder (by its
-/// key) and of one kind.
+/// key), of one kind, and/or of several kinds.
 pub(crate) async fn library(
     exec: &Exec<'_>,
     folder_key: Option<&str>,
     kind: Option<AssetKind>,
+    kinds: Option<&[AssetKind]>,
 ) -> Result<Vec<AssetRow>, Error> {
     let mut query = exec
         .table(ASSETS)
@@ -303,6 +304,10 @@ pub(crate) async fn library(
     }
     if let Some(kind) = kind {
         query = query.filter(col("kind").eq(kind.wire()));
+    }
+    if let Some(kinds) = kinds {
+        let wire_kinds: Vec<String> = kinds.iter().map(|kind| kind.wire().to_owned()).collect();
+        query = query.filter(col("kind").is_in(wire_kinds));
     }
     query.get().await.map_err(query_error)
 }

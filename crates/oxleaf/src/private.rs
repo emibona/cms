@@ -14,60 +14,29 @@ pub use crate::schema::field_value::{
     FieldAttrs, FieldDescription, FieldInfo, NoDefault, SealedFieldValue,
 };
 use crate::schema::{
-    FieldDef, FieldGroup, FieldKind, FieldType, Fields, Label, OptionDef, Options, PickerGroup,
+    FieldDef, FieldGroup, FieldKind, FieldType, Fields, OptionDef, Options, PickerGroup,
     SchemaBuilder, TabDef, Width, humanize,
 };
 
-/// The texts of a `#[label]`, `#[label_plural]` or `#[help]` attribute: `(language, text)`.
-pub type Pairs<'a> = &'a [(&'a str, &'a str)];
-
-fn with_pairs(mut label: Label, pairs: Pairs<'_>) -> Label {
-    for (language, text) in pairs {
-        label = label.with(language, *text);
-    }
-    label
+/// The label of a type, a tab, a picker group or an option: the declared text, else the humanized
+/// handle.
+#[must_use]
+pub fn label(handle: &str, text: Option<&str>) -> String {
+    text.map_or_else(|| humanize(handle), str::to_owned)
 }
 
-/// The label of a type, a tab, a picker group or an option: the declared texts, with the
-/// humanized handle as the English text when `en` is not declared.
+/// The plural label of a content type or block: the declared text, else the label followed by `s`.
 #[must_use]
-pub fn label(handle: &str, pairs: Pairs<'_>) -> Label {
-    with_pairs(Label::new(humanize(handle)), pairs)
-}
-
-/// The plural label of a content type or block: the declared texts, with the English label
-/// followed by `s` when no `en` plural is declared.
-#[must_use]
-pub fn plural(label: &Label, pairs: Pairs<'_>) -> Label {
-    with_pairs(Label::new(format!("{}s", label.en())), pairs)
-}
-
-/// A field's own `#[label]` (with the humanized handle as the English text when `en` is not
-/// declared), or `None` without one.
-#[must_use]
-pub fn field_label(handle: &str, pairs: Option<Pairs<'_>>) -> Option<Label> {
-    pairs.map(|pairs| label(handle, pairs))
-}
-
-/// A `#[help]` text, or `None` without one. Without a declared `en`, the first declared text is
-/// the English one.
-#[must_use]
-pub fn help(pairs: Option<Pairs<'_>>) -> Option<Label> {
-    let pairs = pairs?;
-    let en = pairs
-        .iter()
-        .find(|(language, _)| *language == "en")
-        .or_else(|| pairs.first())
-        .map_or("", |(_, text)| *text);
-    Some(with_pairs(Label::new(en), pairs))
+pub fn plural(label: &str, text: Option<&str>) -> String {
+    text.map_or_else(|| format!("{label}s"), str::to_owned)
 }
 
 /// A tab of a content type.
 #[must_use]
-pub fn tab(handle: &str, pairs: Pairs<'_>) -> TabDef {
+pub fn tab(handle: &str, text: Option<&str>) -> TabDef {
     TabDef {
         handle: handle.to_owned(),
-        label: label(handle, pairs),
+        label: label(handle, text),
     }
 }
 
@@ -75,13 +44,13 @@ pub fn tab(handle: &str, pairs: Pairs<'_>) -> TabDef {
 #[must_use]
 pub fn picker_group(
     handle: &str,
-    pairs: Pairs<'_>,
+    text: Option<&str>,
     blocks: &[String],
     members: &[usize],
 ) -> PickerGroup {
     PickerGroup {
         handle: handle.to_owned(),
-        label: label(handle, pairs),
+        label: label(handle, text),
         blocks: members
             .iter()
             .filter_map(|index| blocks.get(*index).cloned())
@@ -91,18 +60,18 @@ pub fn picker_group(
 
 /// An option of an `Options` enum.
 #[must_use]
-pub fn option_def(value: &str, pairs: Pairs<'_>) -> OptionDef {
+pub fn option_def(value: &str, text: Option<&str>) -> OptionDef {
     OptionDef {
         value: value.to_owned(),
-        label: label(value, pairs),
+        label: label(value, text),
     }
 }
 
 /// What the derive knows of one field.
 pub struct FieldSpec<'a> {
     pub handle: &'a str,
-    pub label: Option<Label>,
-    pub help: Option<Label>,
+    pub label: Option<&'a str>,
+    pub help: Option<&'a str>,
     pub required: bool,
     pub shared: bool,
     pub indexed: bool,
@@ -124,18 +93,18 @@ pub fn field(builder: &mut SchemaBuilder, spec: FieldSpec<'_>, describe: Describ
     let FieldDescription { kind, empty } = describe(builder, &spec.attrs);
     // A field whose type is a field group takes the group's label; every other field without a
     // label of its own takes its humanized handle.
-    let label = spec.label.unwrap_or_else(|| match &kind {
-        FieldKind::Struct { group } => builder
-            .group_label(group)
-            .cloned()
-            .unwrap_or_else(|| Label::new(humanize(group))),
-        _ => Label::new(humanize(spec.handle)),
-    });
+    let label = spec.label.map_or_else(
+        || match &kind {
+            FieldKind::Struct { group } => label(group, builder.group_label(group)),
+            _ => humanize(spec.handle),
+        },
+        str::to_owned,
+    );
     FieldDef {
         handle: spec.handle.to_owned(),
         kind,
         label,
-        help: spec.help,
+        help: spec.help.map(str::to_owned),
         required: spec.required,
         shared: spec.shared,
         indexed: spec.indexed,
@@ -158,7 +127,7 @@ pub fn implicit_title(tab: Option<&str>, follows: bool) -> FieldDef {
             monospace: false,
             max: Some(120),
         },
-        label: Label::new("Title").with("nl", "Titel"),
+        label: "Title".to_owned(),
         help: None,
         required: true,
         shared: false,

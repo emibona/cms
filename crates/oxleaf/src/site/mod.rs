@@ -57,7 +57,7 @@ pub(crate) use self::validate::url_variable;
 pub(crate) use self::validate::{SiteEnvironment, build_registry, configured_admin_origin};
 pub(crate) use self::validate::{canonical_locale, is_type_handle};
 
-use crate::schema::{DeclaredSection, Label, Panel};
+use crate::schema::{DeclaredSection, Panel};
 
 /// The name of the website, for whoever signs in to manage it: the app's `APP_NAME`. An app that
 /// never set one has the framework's default, which names no website, and reads as "Oxleaf".
@@ -112,7 +112,7 @@ impl SiteGroupBuilder {
     /// the sections keep the order of the calls. The panels are validated at boot.
     pub fn panels(
         &mut self,
-        heading: impl Into<Label>,
+        heading: impl Into<String>,
         panels: impl IntoIterator<Item = Panel>,
     ) -> &mut Self {
         self.panels.push(DeclaredSection::new(

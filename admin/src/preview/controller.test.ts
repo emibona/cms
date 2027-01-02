@@ -3,6 +3,7 @@ import { AdminError } from "../data/errors";
 import type { LeafForm } from "../form/model";
 import { setMessages, t } from "../i18n";
 import english from "../i18n/locales/en.json";
+import { PREVIEW_REFS_RETRY_MS, PREVIEW_UPDATE_DEBOUNCE_MS } from "../lib/timing";
 import { createLeafConflict, conflictHandlers, type LeafConflict } from "../state/conflict";
 import { createDataStub, type Answer } from "../../tests/stubs/data";
 import { createToastStub, formTexts, id, leafForm, uxDocument } from "../../tests/ux";
@@ -775,7 +776,7 @@ test("a leaf with more than 200 references resolves them in reads of at most 200
   expect(Object.keys(last.refs.assets)).toHaveLength(2);
 });
 
-test("after a failed refs_resolve the preview asks again on its next load, not on every change", async () => {
+test("after a failed refs_resolve the preview retries once, then waits for the next load", async () => {
   const setupResult = setup({
     refs_resolve: () => Promise.reject(new AdminError("internal", 500, "Internal error.")),
   });
@@ -795,11 +796,88 @@ test("after a failed refs_resolve the preview asks again on its next load, not o
   expect(frame.posted).toHaveLength(6);
   expect(reads(data, "refs_resolve")).toHaveLength(1);
 
-  // "Refresh preview" loads the frame again and asks once more.
+  await vi.advanceTimersByTimeAsync(PREVIEW_REFS_RETRY_MS);
+  expect(reads(data, "refs_resolve")).toHaveLength(2);
+
+  for (let change = 6; change <= 10; change += 1) {
+    setTitle(form, `About us ${String(change)}`);
+    await vi.advanceTimersByTimeAsync(200);
+  }
+  expect(reads(data, "refs_resolve")).toHaveLength(2);
+
+  // "Refresh preview" clears the hold and allows another attempt.
   controller.load();
   await vi.advanceTimersByTimeAsync(100);
-  expect(reads(data, "refs_resolve")).toHaveLength(2);
-  setTitle(form, "About us 6");
+  expect(reads(data, "refs_resolve")).toHaveLength(3);
+  setTitle(form, "About us 11");
   await vi.advanceTimersByTimeAsync(200);
-  expect(reads(data, "refs_resolve")).toHaveLength(2);
+  expect(reads(data, "refs_resolve")).toHaveLength(3);
+});
+
+test("a failed reference read retries the failed references and changes queued during the delay", async () => {
+  let attempts = 0;
+  const services = id("leaf.services");
+  const setupResult = setup({
+    refs_resolve: () => {
+      attempts += 1;
+      if (attempts === 1) return Promise.reject(new AdminError("internal", 500, "Internal error."));
+      return Promise.resolve({
+        leaves: {
+          [id("leaf.contact")]: leafRef("leaf.contact", "Contact"),
+          [services]: leafRef("leaf.services", "Services"),
+        },
+        assets: {
+          [id("asset.heroMountains")]: assetRef("asset.heroMountains"),
+          [id("asset.teamAda")]: assetRef("asset.teamAda"),
+        },
+      });
+    },
+  });
+  const { controller, data, form, frame } = setupResult;
+  controller.open();
+  await vi.advanceTimersByTimeAsync(100);
+  setupResult.ready();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(reads(data, "refs_resolve")).toHaveLength(1);
+
+  form.setValue(`fields.blocks[${String(CTA_INDEX)}].link`, {
+    type: "page",
+    leaf: services,
+    text: null,
+  });
+  await vi.advanceTimersByTimeAsync(PREVIEW_UPDATE_DEBOUNCE_MS);
+  expect(reads(data, "refs_resolve")).toHaveLength(1);
+
+  const elapsed = 200 + PREVIEW_UPDATE_DEBOUNCE_MS;
+  await vi.advanceTimersByTimeAsync(PREVIEW_REFS_RETRY_MS - elapsed - 1);
+  expect(reads(data, "refs_resolve")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1);
+
+  const calls = reads(data, "refs_resolve");
+  expect(calls).toHaveLength(2);
+  const retry = calls[1]?.input as { leaves: string[]; assets: string[] };
+  expect(retry.leaves).toEqual(expect.arrayContaining([id("leaf.contact"), services]));
+  expect(retry.assets).toEqual(
+    expect.arrayContaining([id("asset.heroMountains"), id("asset.teamAda")]),
+  );
+  const props = frame.posted.at(-1)?.message["props"] as {
+    refs: { leaves: Record<string, unknown>; assets: Record<string, unknown> };
+  };
+  expect(props.refs.leaves[services]).toEqual(leafRef("leaf.services", "Services"));
+});
+
+test("closing the preview cancels a scheduled reference retry", async () => {
+  const setupResult = setup({
+    refs_resolve: () => Promise.reject(new AdminError("internal", 500, "Internal error.")),
+  });
+  const { controller, data } = setupResult;
+  controller.open();
+  await vi.advanceTimersByTimeAsync(100);
+  setupResult.ready();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(reads(data, "refs_resolve")).toHaveLength(1);
+
+  controller.close();
+  await vi.advanceTimersByTimeAsync(PREVIEW_REFS_RETRY_MS);
+  expect(reads(data, "refs_resolve")).toHaveLength(1);
 });

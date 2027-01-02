@@ -2,11 +2,7 @@ use oxleaf::prelude::*;
 
 /// The blocks of a page, in picker order, under their picker groups.
 #[derive(BlockSet)]
-#[picker(
-    layout(en = "Layout", nl = "Indeling"),
-    content(en = "Content", nl = "Inhoud"),
-    media(en = "Media")
-)]
+#[picker(layout = "Layout", content = "Content", media = "Media")]
 pub enum PageBlock {
     #[picker(layout)]
     Hero(Hero),
@@ -39,7 +35,8 @@ pub enum ColumnContent {
 
 #[derive(Block)]
 #[block(icon = "panel-top")]
-#[help(en = "A large heading with a subheading and an image.")]
+#[label_plural("Heroes")]
+#[help("A large heading with a subheading and an image.")]
 pub struct Hero {
     #[field(required, max = 80)]
     pub heading: String,
@@ -51,8 +48,9 @@ pub struct Hero {
 
 #[derive(Block)]
 #[block(icon = "columns-2")]
-#[label(en = "Columns", nl = "Kolommen")]
-#[help(en = "Two to four columns side by side.")]
+#[label("Columns")]
+#[label_plural("Columns")]
+#[help("Two to four columns side by side.")]
 pub struct Columns {
     #[field(min = 2, max = 4)]
     pub columns: Blocks<ColumnSet>,
@@ -60,8 +58,8 @@ pub struct Columns {
 
 #[derive(Block)]
 #[block(icon = "rectangle-vertical")]
-#[label(en = "Column", nl = "Kolom")]
-#[help(en = "One column of a Columns block.")]
+#[label("Column")]
+#[help("One column of a Columns block.")]
 pub struct Column {
     #[field(max = 3)]
     pub content: Blocks<ColumnContent>,
@@ -69,8 +67,8 @@ pub struct Column {
 
 #[derive(Block)]
 #[block(icon = "text")]
-#[label(en = "Text", nl = "Tekst")]
-#[help(en = "Formatted text.")]
+#[label("Text")]
+#[help("Formatted text.")]
 pub struct Text {
     #[field(required)]
     pub body: RichText,
@@ -78,8 +76,8 @@ pub struct Text {
 
 #[derive(Block)]
 #[block(icon = "quote")]
-#[label(en = "Quote", nl = "Citaat")]
-#[help(en = "A quotation and its author.")]
+#[label("Quote")]
+#[help("A quotation and its author.")]
 pub struct Quote {
     #[field(required, max = 280)]
     pub quote: String,
@@ -89,8 +87,9 @@ pub struct Quote {
 
 #[derive(Block)]
 #[block(icon = "megaphone")]
-#[label(en = "Call to action", nl = "Call-to-action")]
-#[help(en = "A button that links somewhere.")]
+#[label("Call to action")]
+#[label_plural("Calls to action")]
+#[help("A button that links somewhere.")]
 pub struct Cta {
     #[field(required, max = 40)]
     pub label: String,
@@ -100,8 +99,8 @@ pub struct Cta {
 
 #[derive(Block)]
 #[block(icon = "image")]
-#[label(en = "Image", nl = "Afbeelding")]
-#[help(en = "One image with a caption.")]
+#[label("Image")]
+#[help("One image with a caption.")]
 pub struct Image {
     #[field(required, accept(image))]
     pub image: Option<AssetId>,
@@ -111,8 +110,9 @@ pub struct Image {
 
 #[derive(Block)]
 #[block(icon = "images")]
-#[label(en = "Gallery", nl = "Galerij")]
-#[help(en = "Two to six images.")]
+#[label("Gallery")]
+#[label_plural("Galleries")]
+#[help("Two to six images.")]
 pub struct Gallery {
     #[field(accept(image), min = 2, max = 6)]
     pub images: Vec<AssetId>,

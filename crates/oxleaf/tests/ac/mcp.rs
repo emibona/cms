@@ -689,6 +689,31 @@ async fn ac_mcp_18_there_is_no_oauth_protected_resource_document() {
 }
 
 #[laravel::test]
+async fn ac_lang_14_an_agent_reads_source_texts_unless_it_asks_for_a_language() {
+    let app = ux().await;
+    let secret = app
+        .as_user("tess")
+        .dispatch(CreateToken {
+            name: "Tess's reader".to_owned(),
+            expires_in_days: None,
+            scopes: serde_json::from_value(json!({ "demo-nl": ["view"] })).expect("scopes"),
+        })
+        .await
+        .expect("tess creates a token")
+        .secret;
+
+    for (input, label) in [
+        (json!({}), "Article"),
+        (json!({ "language": "nl" }), "Artikel"),
+    ] {
+        let view = structured(&call_tool(&app, &secret, "schema_describe", input).await);
+        let article = &view["schema"]["content_types"][0];
+        assert_eq!(article["handle"], "article");
+        assert_eq!(article["label"], label);
+    }
+}
+
+#[laravel::test]
 async fn ac_mcp_26_schema_describe_shows_the_agent_demo_with_view_and_edit() {
     let app = ux().await;
 

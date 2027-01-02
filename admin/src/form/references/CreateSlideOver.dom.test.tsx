@@ -135,3 +135,44 @@ test("a press outside a changed slide-over keeps track of the focus", async () =
     cleanup();
   }
 });
+
+test("only the platform's Mod+Enter submits the slide-over, ignoring Ctrl+Option+Enter on macOS", async () => {
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  try {
+    const type = contentTypeOf(uxSchema, "category");
+    if (type === null) throw new Error("category");
+
+    // On macOS, Ctrl+Option+Enter (VoiceOver) and Ctrl+Enter do not submit; Cmd+Enter does.
+    const data = createDataStub({
+      leaf_create: () =>
+        Promise.resolve({ leaf: "44444444-4444-4444-8444-444444444444", version: 1 }),
+      ref_summaries: () => Promise.resolve({ leaves: {}, assets: {} }),
+    });
+    render(
+      <FormProviders data={data}>
+        <CreateSlideOver
+          open
+          type={type}
+          site="demo-en"
+          parent={null}
+          onCreated={() => {}}
+          onCancel={() => {}}
+        />
+      </FormProviders>,
+    );
+    const user = userEvent.setup();
+    const slideOver = await screen.findByRole("dialog", { name: "Create new category" });
+    await user.type(within(slideOver).getByRole("textbox", { name: "Title" }), "Seasonal");
+
+    await user.keyboard("{Control>}{Alt>}{Enter}{/Alt}{/Control}");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(data.calls.filter((call) => call.name === "leaf_create")).toHaveLength(0);
+
+    await user.keyboard("{Meta>}{Enter}{/Meta}");
+    await waitFor(() => {
+      expect(data.calls.filter((call) => call.name === "leaf_create")).toHaveLength(1);
+    });
+  } finally {
+    platform.mockRestore();
+  }
+});

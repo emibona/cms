@@ -8,6 +8,8 @@ export const PREVIEW_AUTOSAVE_DEBOUNCE_MS = 1000;
 export const PREVIEW_READY_TIMEOUT_MS = 10000;
 /** How long the first preview update waits for the references it needs. */
 export const PREVIEW_FIRST_REFS_WAIT_MS = 1000;
+/** How long the preview waits before retrying a failed reference resolution once. */
+export const PREVIEW_REFS_RETRY_MS = 5000;
 /** The debounce of the relation and link pickers' search. */
 export const PICKER_SEARCH_DEBOUNCE_MS = 250;
 /** The debounce of the command palette's search. */

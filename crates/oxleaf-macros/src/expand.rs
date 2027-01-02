@@ -13,7 +13,7 @@ use syn::spanned::Spanned;
 use syn::{Attribute, Data, DeriveInput, Expr, Fields, Ident, LitStr, Type};
 
 use crate::attr::{
-    ContentTypeAttrs, FieldAttrs, Labels, Number, Pairs, TypeAttrs, named_list, option_value,
+    ContentTypeAttrs, FieldAttrs, Labels, Number, TypeAttrs, named_list, option_value,
     picker_member,
 };
 use crate::case::{identifier_handle, kebab_case};
@@ -76,25 +76,6 @@ fn no_tabs(attributes: &[Attribute]) -> syn::Result<()> {
             message::TABS_ON_CONTENT_TYPE_ONLY,
         )),
         None => Ok(()),
-    }
-}
-
-/// `&[("en", "Title"), ("nl", "Titel")]`.
-fn pairs(pairs: &[(String, String)]) -> TokenStream {
-    let items = pairs
-        .iter()
-        .map(|(language, text)| quote!((#language, #text)));
-    quote!(&[#(#items),*])
-}
-
-/// `Some::<&[(&str, &str)]>(&[...])` or `None`.
-fn optional_pairs(value: Option<&Pairs>) -> TokenStream {
-    match value {
-        Some(value) => {
-            let value = pairs(value);
-            quote!(::core::option::Option::Some::<&[(&str, &str)]>(#value))
-        }
-        None => quote!(::core::option::Option::None),
     }
 }
 
@@ -269,8 +250,8 @@ fn headings(levels: Option<&Vec<syn::LitInt>>) -> syn::Result<TokenStream> {
 fn field_def(field: &Field<'_>, tab: Option<&str>, follows: bool) -> syn::Result<TokenStream> {
     let handle = &field.handle;
     let attrs = &field.attrs;
-    let label = optional_pairs(attrs.labels.label.as_ref());
-    let help = optional_pairs(attrs.labels.help.as_ref());
+    let label = optional_string(attrs.labels.label.as_deref());
+    let help = optional_string(attrs.labels.help.as_deref());
     let required = attrs.required.is_some();
     let shared = attrs.shared.is_some();
     let indexed = attrs.indexed.is_some();
@@ -288,8 +269,8 @@ fn field_def(field: &Field<'_>, tab: Option<&str>, follows: bool) -> syn::Result
     Ok(quote! {
         ::oxleaf::__private::field(builder, ::oxleaf::__private::FieldSpec {
             handle: #handle,
-            label: ::oxleaf::__private::field_label(#handle, #label),
-            help: ::oxleaf::__private::help(#help),
+            label: #label,
+            help: #help,
             required: #required,
             shared: #shared,
             indexed: #indexed,
@@ -422,12 +403,12 @@ fn type_rules(
 }
 
 fn type_label(handle: &str, labels: &Labels) -> TokenStream {
-    let declared = pairs(labels.label.as_deref().unwrap_or_default());
+    let declared = optional_string(labels.label.as_deref());
     quote!(::oxleaf::__private::label(#handle, #declared))
 }
 
 fn type_plural(labels: &Labels) -> TokenStream {
-    let declared = pairs(labels.label_plural.as_deref().unwrap_or_default());
+    let declared = optional_string(labels.label_plural.as_deref());
     quote!(::oxleaf::__private::plural(&label, #declared))
 }
 
@@ -527,7 +508,7 @@ pub(crate) fn content_type(input: &DeriveInput) -> syn::Result<TokenStream> {
     };
 
     let tab_defs = tabs.iter().zip(&tab_handles).map(|(tab, handle)| {
-        let declared = pairs(&tab.pairs);
+        let declared = optional_string(tab.label.as_deref());
         quote!(::oxleaf::__private::tab(#handle, #declared))
     });
     let first_tab = tab_handles.first().map(String::as_str);
@@ -620,7 +601,7 @@ pub(crate) fn block(input: &DeriveInput) -> syn::Result<TokenStream> {
     let handle = type_handle(attrs.handle.as_ref(), name)?;
     let label = type_label(&handle, &labels);
     let label_plural = type_plural(&labels);
-    let help = optional_pairs(labels.help.as_ref());
+    let help = optional_owned(labels.help.as_deref());
     let icon = optional_owned(attrs.icon.as_ref().map(LitStr::value).as_deref());
     let field_defs = fields
         .iter()
@@ -651,7 +632,7 @@ pub(crate) fn block(input: &DeriveInput) -> syn::Result<TokenStream> {
                         handle: ::std::string::String::from(#handle),
                         label,
                         label_plural,
-                        help: ::oxleaf::__private::help(#help),
+                        help: #help,
                         icon: #icon,
                         fields,
                     });
@@ -817,7 +798,7 @@ pub(crate) fn block_set(input: &DeriveInput) -> syn::Result<TokenStream> {
     let types: Vec<&Type> = variants.iter().map(|(_, ty, _)| *ty).collect();
     let idents: Vec<&Ident> = variants.iter().map(|(ident, _, _)| *ident).collect();
     let group_defs = groups.iter().zip(&group_handles).map(|(group, handle)| {
-        let declared = pairs(&group.pairs);
+        let declared = optional_string(group.label.as_deref());
         let members = variants
             .iter()
             .enumerate()
@@ -905,11 +886,8 @@ pub(crate) fn options(input: &DeriveInput) -> syn::Result<TokenStream> {
             ));
         }
         idents.push(&variant.ident);
-        labels.push(pairs(
-            Labels::parse(&variant.attrs)?
-                .label
-                .as_deref()
-                .unwrap_or_default(),
+        labels.push(optional_string(
+            Labels::parse(&variant.attrs)?.label.as_deref(),
         ));
         values.push(value);
     }

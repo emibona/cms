@@ -10,10 +10,9 @@ import { afterEach, expect, test } from "vitest";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/check-budgets.mjs", import.meta.url));
 
-/** The keys the budgets name: the entry, the active locale, B1's and B2's views and B3's chunk. */
+/** The keys the budgets name: the entry, B1's and B2's views and B3's chunk. */
 const MEASURED = [
   "src/main.tsx",
-  "src/i18n/locales/en.json",
   "src/routes/auth.login.tsx",
   "src/routes/panel.tree.tsx",
   "src/routes/panel.list.tsx",
@@ -31,6 +30,8 @@ function dist(keys: readonly string[]): string {
   const dir = mkdtempSync(join(tmpdir(), "oxleaf-budgets-"));
   dirs.push(dir);
   mkdirSync(join(dir, "assets"));
+  mkdirSync(join(dir, "texts"));
+  writeFileSync(join(dir, "texts/en.json"), "{}\n");
   const manifest: Record<string, { file: string; imports?: string[] }> = {};
   keys.forEach((key, index) => {
     const file = `assets/chunk${String(index)}.js`;

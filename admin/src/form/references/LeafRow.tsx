@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { contentTypeOf, siteOf, type SchemaDescription } from "../../data/schema";
-import { pickLabel, t, useLanguage } from "../../i18n";
+import { t, useLanguage } from "../../i18n";
 import { StatusBadge, type Status } from "../../ui/StatusBadge";
 import type { LeafSummary } from "../refs";
 
@@ -35,7 +35,7 @@ export function useLeafMeta({
   site: string;
   showType: boolean;
 }): ReactNode {
-  const language = useLanguage();
+  useLanguage();
   if (statusOf(summary) === "disabled") {
     const name = siteOf(schema, site)?.site.name ?? site;
     return <span className="text-warning">{t("relation.notEnabled", { site: name })}</span>;
@@ -45,7 +45,7 @@ export function useLeafMeta({
   if (type === null && path === null) return null;
   return (
     <>
-      {type === null ? null : <span>{pickLabel(type.label, language)}</span>}
+      {type === null ? null : <span>{type.label}</span>}
       {type === null || path === null ? null : " "}
       {path === null ? null : <span>{path}</span>}
     </>

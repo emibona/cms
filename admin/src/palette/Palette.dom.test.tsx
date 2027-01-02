@@ -1,5 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createDataStub } from "../../tests/stubs/data";
 import { FormProviders } from "../../tests/stubs/providers";
 import { uxSchema } from "../../tests/ux";
@@ -76,4 +76,43 @@ test("every accessible site has its switch action; a shared site name carries it
     "Switch to Brand C – English",
     "Switch to Brand C – Nederlands",
   ]);
+});
+
+test("Enter used to confirm an input composition does not run the active option", () => {
+  const session = createSessionStore({
+    user: {
+      id: "u-ada",
+      name: "Ada Admin",
+      email: "ada@oxleaf.test",
+      admin_language: "en",
+      theme: "system",
+    },
+    ui_state: { last_site: "demo-en", sidebar_collapsed: false, recent_leaves: [] },
+    access: {
+      capabilities: [],
+      sites: [siteAccess("demo-en", "demo"), siteAccess("demo-nl", "demo")],
+    },
+  });
+  const data = createDataStub({
+    session_get: () => Promise.resolve({ ui_state: { recent_leaves: [] } }),
+  });
+  const onClose = vi.fn();
+  render(
+    <FormProviders data={data} schema={uxSchema} session={session}>
+      <Palette open onClose={onClose} finalFocus={() => true} onShortcuts={() => {}} />
+    </FormProviders>,
+  );
+
+  const input = screen.getByRole("combobox");
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole("combobox")).toBe(input);
+
+  // Safari can report the composition-confirming Enter with isComposing=false.
+  fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole("combobox")).toBe(input);
+
+  fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 13 });
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

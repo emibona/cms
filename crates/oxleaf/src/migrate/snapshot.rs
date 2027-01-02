@@ -4,11 +4,14 @@
 use serde_json::{Map, Value};
 
 use super::MigrationInfo;
-use crate::schema::{SchemaDescription, SchemaError};
+use crate::schema::{SCHEMA_VERSION, SchemaDescription, SchemaError, for_each_label};
 use crate::site::SiteRegistry;
 
 /// The version of the snapshot file: its member `oxleaf_snapshot`.
-const SNAPSHOT_VERSION: u64 = 1;
+const SNAPSHOT_VERSION: u64 = 2;
+
+/// The version before labels were one text: there a label is an object with a text per language.
+const LANGUAGES_VERSION: u64 = 1;
 
 /// A site group and the handles of its sites, in declaration order.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -116,7 +119,8 @@ impl Snapshot {
     }
 
     /// Reads a snapshot file's content, strictly: the four members with the right JSON types and
-    /// no other member, `oxleaf_snapshot` equal to 1, and a `schema` that reads as a description.
+    /// no other member, `oxleaf_snapshot` equal to 2, and a `schema` that reads as a description.
+    /// Version 1 is read too: of each label there, which had a text per language, the English one.
     ///
     /// # Errors
     ///
@@ -135,7 +139,8 @@ impl Snapshot {
             root.get(name)
                 .ok_or_else(|| invalid(&format!("missing member `{name}`")))
         };
-        if member("oxleaf_snapshot")?.as_u64() != Some(SNAPSHOT_VERSION) {
+        let version = member("oxleaf_snapshot")?.as_u64();
+        if !matches!(version, Some(LANGUAGES_VERSION | SNAPSHOT_VERSION)) {
             return Err(invalid(&format!(
                 "`oxleaf_snapshot` must be {SNAPSHOT_VERSION}"
             )));
@@ -148,7 +153,19 @@ impl Snapshot {
             .iter()
             .map(site_group)
             .collect::<Result<Vec<SiteGroupInfo>, SchemaError>>()?;
-        let schema = crate::schema::description_from_value(member("schema")?)?;
+        let mut schema = member("schema")?.clone();
+        if version == Some(LANGUAGES_VERSION) {
+            // There a label is `{ "en": "Title", "nl": "Titel" }`.
+            for_each_label(&mut schema, &mut |label| {
+                if let Some(english) = label.get("en") {
+                    *label = english.clone();
+                }
+            });
+            if schema.get("oxleaf_schema").and_then(Value::as_u64) == Some(LANGUAGES_VERSION) {
+                schema["oxleaf_schema"] = Value::from(SCHEMA_VERSION);
+            }
+        }
+        let schema = crate::schema::description_from_value(&schema)?;
         Ok(Snapshot {
             migrations,
             site_groups,

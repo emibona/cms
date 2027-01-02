@@ -164,7 +164,7 @@ async fn ac_sdiff_01_the_snapshot_json_has_its_members_in_order_and_reads_back()
         members,
         ["oxleaf_snapshot", "migrations", "site_groups", "schema"]
     );
-    assert_eq!(object["oxleaf_snapshot"], json!(1));
+    assert_eq!(object["oxleaf_snapshot"], json!(2));
     assert_eq!(object["migrations"], json!([C1::ID]));
     assert_eq!(
         object["site_groups"],
@@ -173,9 +173,62 @@ async fn ac_sdiff_01_the_snapshot_json_has_its_members_in_order_and_reads_back()
     assert_eq!(object["schema"], code.schema.to_value());
     assert!(json.ends_with("}\n"), "{json}");
     assert!(!json.ends_with("\n\n"), "{json}");
-    assert!(json.starts_with("{\n  \"oxleaf_snapshot\": 1,\n"), "{json}");
+    assert!(json.starts_with("{\n  \"oxleaf_snapshot\": 2,\n"), "{json}");
     let read = Snapshot::from_json(&json).expect("a snapshot");
     assert_eq!(read.to_json(), json);
+}
+
+#[laravel::test]
+async fn ac_lang_11_a_snapshot_with_a_text_per_language_still_reads() {
+    let current = base().await;
+    let mut old: Value = serde_json::from_str(&current.to_json()).expect("JSON");
+    assert_eq!(old["oxleaf_snapshot"], 2);
+    assert_eq!(old["schema"]["oxleaf_schema"], 2);
+    old["oxleaf_snapshot"] = json!(1);
+    old["schema"]["oxleaf_schema"] = json!(1);
+    per_language(&mut old["schema"]);
+
+    let read = Snapshot::from_json(&old.to_string()).expect("version 1 reads");
+
+    assert_eq!(read, current);
+    let found = diff(&read, &current.schema, &current.site_groups, &[]);
+    assert_eq!(found.changes, []);
+}
+
+/// Gives each label of a description the form of version 1.
+fn per_language(value: &mut Value) {
+    match value {
+        Value::Object(object) => {
+            for (key, member) in object {
+                if ["label", "label_plural", "help", "heading"].contains(&key.as_str())
+                    && member.is_string()
+                {
+                    *member = json!({ "en": member, "nl": "Nederlands" });
+                } else if key != "default" {
+                    per_language(member);
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(per_language),
+        _ => {}
+    }
+}
+
+#[laravel::test]
+async fn ac_lang_12_a_translation_is_no_part_of_the_snapshot() {
+    let app = TestApp::builder()
+        .configure(diff_base::configure)
+        .lang("nl", r#"{ "Title": "Titel", "Posts": "Berichten" }"#)
+        .build()
+        .await;
+
+    let translated = Snapshot::current(
+        &app.resolve::<SchemaDescription>(),
+        &SiteGroupInfo::list(&app.resolve::<SiteRegistry>()),
+        &[],
+    );
+
+    assert_eq!(translated.to_json(), base().await.to_json());
 }
 
 #[laravel::test]
@@ -460,7 +513,7 @@ async fn the_lowest_matching_migration_id_covers_a_change() {
 async fn a_snapshot_that_is_not_one_is_invalid_json() {
     let valid = base().await.to_json();
     let mut other_version: Value = serde_json::from_str(&valid).expect("JSON");
-    other_version["oxleaf_snapshot"] = json!(2);
+    other_version["oxleaf_snapshot"] = json!(3);
     let mut extra: Value = serde_json::from_str(&valid).expect("JSON");
     extra["comment"] = json!("x");
     let mut no_groups: Value = serde_json::from_str(&valid).expect("JSON");
@@ -1005,14 +1058,14 @@ async fn ac_sdiff_34_turning_a_table_on_or_off_is_a_safe_meta_change() {
     }
     #[derive(oxleaf::ContentType)]
     #[content_type(non_routable, handle = "product")]
-    #[label(en = "Product")]
+    #[label("Product")]
     struct Cards {
         pub title: String,
         pub specs: List<Spec>,
     }
     #[derive(oxleaf::ContentType)]
     #[content_type(non_routable, handle = "product")]
-    #[label(en = "Product")]
+    #[label("Product")]
     struct Table {
         pub title: String,
         #[field(table)]

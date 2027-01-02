@@ -116,7 +116,7 @@ pub(crate) async fn create_variant(
 pub(crate) async fn ada_in_dutch(app: &TestApp) {
     app.as_user("ada")
         .dispatch(oxleaf::auth::UpdateAccount {
-            admin_language: Some(oxleaf::auth::AdminLanguage::Nl),
+            admin_language: Some(oxleaf::auth::AdminLanguage::new("nl")),
             ..oxleaf::auth::UpdateAccount::default()
         })
         .await

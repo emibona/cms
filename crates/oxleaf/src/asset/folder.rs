@@ -318,7 +318,9 @@ impl Action for DeleteFolder {
                     return Ok(None);
                 };
                 let key = path_key(&stored);
-                let holds_asset = !rows::library(&exec, Some(&key), None).await?.is_empty();
+                let holds_asset = !rows::library(&exec, Some(&key), None, None)
+                    .await?
+                    .is_empty();
                 let prefix = format!("{key}/");
                 let holds_folder = all(&exec)
                     .await?

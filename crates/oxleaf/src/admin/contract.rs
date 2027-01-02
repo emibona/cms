@@ -182,7 +182,11 @@ async fn resources() -> laravel::Result<Value> {
     let runtime = service::<crate::action::Runtime>().await?;
     let descriptions = service::<super::Descriptions>().await?;
     let summary = runtime.access.summary(&ada()).await;
-    Ok(descriptions.describe(&runtime.extensions, &summary, "en"))
+    Ok(descriptions.describe(
+        &runtime.extensions,
+        &summary,
+        runtime.reader.shared().languages.first(),
+    ))
 }
 
 /// `schema_describe` as `ada`.
@@ -402,7 +406,7 @@ mod tests {
     fn the_contract_enumerations_are_the_wire_forms_of_their_types() {
         use crate::action::Source;
         use crate::audit::ActorKind;
-        use crate::auth::{AdminLanguage, Theme, UserStatus};
+        use crate::auth::{Theme, UserStatus};
         use crate::delivery::redirects::RedirectOrigin;
         use crate::editorial::{RevisionEvent, Status, TrashKind};
         use crate::schema::{AssetKind, Tier};
@@ -414,7 +418,6 @@ mod tests {
         reads_back::<RedirectOrigin>("redirect_origin");
         reads_back::<TrashKind>("trash_kind");
         reads_back::<AssetKind>("asset_type");
-        reads_back::<AdminLanguage>("admin_language");
         reads_back::<Theme>("theme");
         reads_back::<Source>("source");
         reads_back::<ActorKind>("actor_kind");

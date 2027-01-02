@@ -171,11 +171,12 @@ impl Action for CreateAsset {
             .tx()
             .scope(async |tx| -> Result<String, Error> {
                 let exec = tx.framework();
-                let taken: HashSet<String> = rows::library(&exec, Some(&path_key(&folder)), None)
-                    .await?
-                    .into_iter()
-                    .map(|row| row.filename)
-                    .collect();
+                let taken: HashSet<String> =
+                    rows::library(&exec, Some(&path_key(&folder)), None, None)
+                        .await?
+                        .into_iter()
+                        .map(|row| row.filename)
+                        .collect();
                 let filename = with_suffix(&row.filename, |name| taken.contains(name));
                 rows::insert(
                     &exec,

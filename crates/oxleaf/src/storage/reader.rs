@@ -21,8 +21,8 @@ pub(crate) struct Reader {
 
 impl Reader {
     /// The reader of an app's default connection, with what a storage handle shares: the
-    /// backend, the schema description, the sites, the clock and the roles. It opens no
-    /// connection.
+    /// backend, the schema description, the sites, the clock, the roles and the admin's
+    /// languages. It opens no connection.
     ///
     /// # Errors
     ///
@@ -34,11 +34,12 @@ impl Reader {
         sites: std::sync::Arc<crate::site::SiteRegistry>,
         clock: std::sync::Arc<dyn crate::clock::Clock>,
         roles: std::sync::Arc<crate::auth::Roles>,
+        languages: std::sync::Arc<crate::language::Languages>,
     ) -> Result<Reader, super::StorageError> {
         let backend = super::backend_of(&connection)?;
         Ok(Reader {
             connection,
-            shared: Shared::new(backend, schema, sites, clock, roles),
+            shared: Shared::new(backend, schema, sites, clock, roles, languages),
         })
     }
 

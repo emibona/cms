@@ -13,7 +13,7 @@ import { AdminError } from "../data/errors";
 import { EMPTY_DESCRIPTION } from "../data/resources";
 import { createSessionStore } from "../data/session";
 import { createVersionWatcher } from "../data/version";
-import { loadLocale } from "../i18n";
+import { setMessages } from "../i18n";
 import english from "../i18n/locales/en.json";
 import type { ResourceDescription } from "../resource/types";
 import { App } from "./App";
@@ -24,7 +24,7 @@ import type { ViewComponent } from "./views";
 const described = resourcesSnapshot as unknown as ResourceDescription;
 
 beforeAll(async () => {
-  await loadLocale("en");
+  setMessages("en", english);
   // The document's boot loads the signed-in chrome before its first render; so do these tests.
   await loadChrome();
 });

@@ -192,7 +192,6 @@ test("AC-ASTATE-16 Escape keeps everything, and the next stale save opens the di
         conflict={conflict}
         form={form}
         schema={form.schema}
-        language="en"
         goTo="Pages"
         onGoTo={() => {}}
       />

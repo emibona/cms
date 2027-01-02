@@ -54,9 +54,10 @@ pub struct InviteUser {
     pub name: String,
     /// The user's email address; no other user may have it.
     pub email: String,
-    /// The language of the admin and of the invitation mail.
+    /// The language of the admin and of the invitation mail: one the admin offers, the first one
+    /// when it is left out.
     #[serde(default)]
-    pub admin_language: AdminLanguage,
+    pub admin_language: Option<AdminLanguage>,
     /// The role assignments: at least one.
     pub assignments: Vec<AssignmentInput>,
 }
@@ -140,6 +141,11 @@ pub struct UserStatusResult {
     pub status: UserStatus,
 }
 
+/// The chosen language as the site offers it, else the first offered one.
+fn offered(tx: &mut Tx, chosen: Option<AdminLanguage>) -> AdminLanguage {
+    chosen.unwrap_or_else(|| tx.shared().languages.first().tag().clone())
+}
+
 impl Action for InviteUser {
     type Output = UserResult;
     const META: ActionMeta = ActionMeta {
@@ -174,6 +180,9 @@ impl Action for InviteUser {
         if let Err(problem) = provision::email_check(cx.tx(), &self.email).await? {
             problems.push(problem);
         }
+        if let Some(language) = &self.admin_language {
+            problems.extend(shared.languages.problem(language, "admin_language"));
+        }
         problems.extend(provision::assignment_problems(&self.assignments));
         if problems.is_empty() {
             Ok(())
@@ -186,13 +195,14 @@ impl Action for InviteUser {
         let now = cx.now();
         let actor = *cx.principal().actor();
         let by = actor_ref(cx.tx(), actor).await?;
+        let language = offered(cx.tx(), self.admin_language);
         let created = provision::create(
             cx.tx(),
             ProvisionUser {
                 id: None,
                 name: self.name,
                 email: self.email,
-                admin_language: self.admin_language,
+                admin_language: language.clone(),
                 password: None,
                 status: UserStatus::Invited,
                 assignments: self.assignments,
@@ -215,7 +225,7 @@ impl Action for InviteUser {
             Recipient {
                 email: &created.email,
                 name: &created.name,
-                language: self.admin_language,
+                language,
             },
             &token,
         )
@@ -344,6 +354,9 @@ impl Action for UpdateUser {
         let mut problems = Vec::new();
         if let Some(name) = &self.name {
             problems.extend(provision::name_problem(name.trim()));
+        }
+        if let Some(language) = &self.admin_language {
+            problems.extend(shared.languages.problem(language, "admin_language"));
         }
         if let Some(assignments) = &self.assignments {
             problems.extend(provision::assignment_problems(assignments));
@@ -835,14 +848,14 @@ mod tests {
     }
 
     #[test]
-    fn the_user_inputs_reject_unknown_keys_and_default_the_admin_language() {
+    fn the_user_inputs_reject_unknown_keys() {
         let invite: InviteUser = serde_json::from_value(json!({
             "name": "New Person",
             "email": "new@oxleaf.test",
             "assignments": [{ "role": "editor", "scope": { "site_group": "demo" }, "panels": "all" }],
         }))
         .expect("decodes");
-        assert_eq!(invite.admin_language, AdminLanguage::En);
+        assert_eq!(invite.admin_language, None);
         assert!(
             serde_json::from_value::<InviteUser>(json!({
                 "name": "New Person",

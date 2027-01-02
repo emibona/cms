@@ -16,7 +16,8 @@ use super::resource::{
 use crate::action::{ActionEntry, Error, ExtensionInfo, Extensions, Principal, ReadEntry, Runtime};
 use crate::audit::TargetKind;
 use crate::auth::AccessSummary;
-use crate::schema::{FieldType, Label};
+use crate::language::{Languages, Offered};
+use crate::schema::FieldType;
 
 /// The name of the admin-only read that describes the resources.
 pub(crate) const DESCRIBE: &str = "resource_describe";
@@ -129,6 +130,8 @@ pub(crate) struct Descriptions {
     /// The audit codes of the extensions, in registration order: options of an audit code filter
     /// after the core codes.
     audit_codes: Vec<Value>,
+    /// The tags of the languages the admin offers: the options of a language field.
+    languages: Vec<Value>,
 }
 
 impl Descriptions {
@@ -137,8 +140,8 @@ impl Descriptions {
     ///
     /// # Errors
     ///
-    /// An unknown read or action, a member or input the registries do not know, a text without
-    /// Dutch, and the other problems of a description.
+    /// An unknown read or action, a member or input the registries do not know, and the other
+    /// problems of a description.
     pub(crate) fn build(
         extensions: &Extensions,
         actions: &[ActionEntry],
@@ -146,6 +149,7 @@ impl Descriptions {
         navigation: &Navigation,
         content_type: &dyn Fn(&str) -> bool,
         mail: &laravel::config::mail::Mail,
+        languages: &Languages,
     ) -> Result<Descriptions, String> {
         if let Some(namespace) = navigation.unknown(|namespace| {
             extensions
@@ -154,23 +158,7 @@ impl Descriptions {
         }) {
             return Err(format!("unknown namespace in navigation: {namespace}"));
         }
-        for extension in extensions.iter() {
-            let labels = std::iter::once(&extension.label)
-                .chain(extension.capabilities.iter().map(|(_, label)| label))
-                .chain(extension.audit_codes.iter().map(|(_, label)| label))
-                .chain(extension.target_kinds.iter().map(|(_, label)| label))
-                .chain(extension.messages.iter().map(|(_, label)| label));
-            for label in labels {
-                if !label.languages().any(|(language, _)| language == "nl") {
-                    return Err(format!(
-                        "extension {}: missing nl text \"{}\"",
-                        extension.namespace,
-                        label.en()
-                    ));
-                }
-            }
-        }
-        let mut items: Vec<Described> = super::resources::core(mail)
+        let mut items: Vec<Described> = super::resources::core(mail, languages.first().tag())
             .into_iter()
             .map(|resource| Described {
                 namespace: None,
@@ -240,6 +228,10 @@ impl Descriptions {
                 .iter()
                 .flat_map(|extension| extension.audit_codes.iter().map(|(code, _)| json!(code)))
                 .collect(),
+            languages: languages
+                .iter()
+                .map(|language| json!(language.tag()))
+                .collect(),
         };
         let canonical: Vec<Value> = descriptions
             .items
@@ -250,7 +242,7 @@ impl Descriptions {
         Ok(descriptions)
     }
 
-    /// The canonical JSON of every description, before filtering and before its texts are resolved.
+    /// The canonical JSON of every description, before filtering and with its source texts.
     pub(crate) fn canonical(&self) -> &str {
         &self.canonical
     }
@@ -267,10 +259,34 @@ impl Descriptions {
             .find(|described| described.handle() == handle)
     }
 
-    /// A description as JSON, with its texts in `language` (`None`: unresolved).
-    pub(crate) fn json(&self, described: &Described, language: Option<&str>) -> Value {
+    /// The handle and the canonical JSON of each resource and leaf slot of an extension, with its
+    /// source texts.
+    pub(crate) fn source_texts(&self, extension: &ExtensionInfo) -> Vec<(String, Value)> {
+        let cx = Cx {
+            language: None,
+            action: &|_| None,
+            enums: &enum_values,
+        };
+        self.items
+            .iter()
+            .filter(|described| described.namespace == Some(extension.namespace))
+            .map(|described| (described.handle(), self.json(described, None)))
+            .chain(extension.slots.iter().map(|slot| {
+                (
+                    slot.handle(extension.namespace),
+                    slot.json(extension.namespace, &cx),
+                )
+            }))
+            .collect()
+    }
+
+    /// A description as JSON, with its texts in `language` (`None`: the source texts).
+    pub(crate) fn json(&self, described: &Described, language: Option<&Offered>) -> Value {
         let facts = |action: &str| self.facts.get(action).cloned();
         let enums = |family: &str| {
+            if family == LANGUAGE {
+                return self.languages.clone();
+            }
             let mut values = enum_values(family);
             if family == "audit.action" {
                 values.extend(self.audit_codes.iter().cloned());
@@ -290,9 +306,9 @@ impl Descriptions {
         &self,
         extensions: &Extensions,
         summary: &AccessSummary,
-        language: &str,
+        language: &Offered,
     ) -> Value {
-        let text = |label: &Label| json!({ "text": label.get(language) });
+        let text = |label: &str| json!({ "text": language.label(label) });
         let visible: Vec<&Described> = self
             .items
             .iter()
@@ -313,7 +329,7 @@ impl Descriptions {
         let mut listed = Vec::new();
         for extension in extensions.iter() {
             listed
-                .push(json!({ "namespace": extension.namespace, "label": text(&extension.label) }));
+                .push(json!({ "namespace": extension.namespace, "label": text(extension.label) }));
             let items: Vec<Value> = visible
                 .iter()
                 .filter(|described| {
@@ -338,7 +354,7 @@ impl Descriptions {
                     extension.namespace,
                     json!({
                         "namespace": extension.namespace,
-                        "heading": text(&extension.label),
+                        "heading": text(extension.label),
                         "items": items,
                     }),
                 ));
@@ -456,7 +472,7 @@ pub(crate) fn holds(
 pub(crate) fn enums() -> Value {
     use crate::action::{ErrorKind, Source};
     use crate::audit::ActorKind;
-    use crate::auth::{AdminLanguage, Capability, LeafAction, Theme, UserStatus};
+    use crate::auth::{Capability, LeafAction, Theme, UserStatus};
     use crate::delivery::redirects::RedirectOrigin;
     use crate::delivery::{PreviewMode, RedirectStatus};
     use crate::editorial::{RevisionEvent, Status, TrashKind};
@@ -489,7 +505,6 @@ pub(crate) fn enums() -> Value {
         "trash_kind": wire_forms::<TrashKind>(),
         "asset_type": wire_forms::<AssetKind>(),
         "preview_mode": wire_forms::<PreviewMode>(),
-        "admin_language": wire_forms::<AdminLanguage>(),
         "theme": wire_forms::<Theme>(),
         "error_kind": error_kinds,
         "leaf_action": leaf_actions,
@@ -564,7 +579,10 @@ const AUDIT_ACTION_ORDER: [&str; 30] = [
     "user_reactivated",
 ];
 
-/// The wire values of an enumeration family the descriptions name (`language`, `redirect.type`,
+/// The enumeration family of the languages the admin offers, which the site decides.
+pub(crate) const LANGUAGE: &str = "language";
+
+/// The wire values of an enumeration family the descriptions name (`redirect.type`,
 /// `audit.action`, …), in declaration order, the audit codes in the order of the audit log's
 /// filter; empty for an unknown family.
 pub(crate) fn enum_values(family: &str) -> Vec<Value> {
@@ -572,7 +590,6 @@ pub(crate) fn enum_values(family: &str) -> Vec<Value> {
         return AUDIT_ACTION_ORDER.iter().map(|code| json!(code)).collect();
     }
     let name = match family {
-        "language" => "admin_language",
         "redirect.type" => "redirect_type",
         "redirect.origin" => "redirect_origin",
         "userStatus" => "user_status",
@@ -638,7 +655,6 @@ impl Known<'_> {
 fn check(described: &Described, known: &Known<'_>) -> Result<(), String> {
     let resource = &described.resource;
     let namespace = described.namespace;
-    missing_nl(resource)?;
     if let Some(kind) = &resource.audit_target {
         target_kind_known(kind, known.extensions)?;
     }
@@ -796,7 +812,7 @@ fn options_ok(
     known: &Known<'_>,
 ) -> Result<(), String> {
     match options {
-        Options::Enum(family) if enum_values(family).is_empty() => {
+        Options::Enum(family) if *family != LANGUAGE && enum_values(family).is_empty() => {
             Err(format!("unknown enum family {family}"))
         }
         Options::Read {
@@ -1010,7 +1026,7 @@ fn member_in(member: &str, members: &BTreeSet<String>, read: &str) -> Result<(),
     }
 }
 
-/// The first problem of a leaf slot: a label without Dutch, a content type the schema does not
+/// The first problem of a leaf slot: a content type the schema does not
 /// register, a resource the extension does not have, an input its index read does not take, a
 /// card limit outside 1 to 20.
 fn slot_ok(
@@ -1019,15 +1035,6 @@ fn slot_ok(
     known: &Known<'_>,
     content_type: &dyn Fn(&str) -> bool,
 ) -> Result<(), String> {
-    let none = |_: &str| None;
-    let cx = Cx {
-        language: None,
-        action: &none,
-        enums: &enum_values,
-    };
-    if let Some(english) = first_missing(&slot.json(extension.namespace, &cx)) {
-        return Err(format!("missing nl text \"{english}\""));
-    }
     if slot.content_type_handles().is_empty() {
         return Err("missing content type".to_owned());
     }
@@ -1073,38 +1080,6 @@ fn target_kind_known(kind: &TargetKind, extensions: &Extensions) -> Result<(), S
         return Err(format!("unknown audit target kind {}", kind.as_str()));
     }
     Ok(())
-}
-
-/// The first text of a description given as a `Label` without `nl`.
-fn missing_nl(resource: &Resource) -> Result<(), String> {
-    let none = |_: &str| None;
-    let cx = Cx {
-        language: None,
-        action: &none,
-        enums: &enum_values,
-    };
-    let canonical = resource.json(None, &cx);
-    match first_missing(&canonical) {
-        Some(english) => Err(format!("missing nl text \"{english}\"")),
-        None => Ok(()),
-    }
-}
-
-/// The English text of the first unresolved text `{ "text": { "en", "nl": null } }` in a value.
-fn first_missing(value: &Value) -> Option<String> {
-    match value {
-        Value::Object(object) => {
-            if let Some(Value::Object(text)) = object.get("text")
-                && text.get("nl").is_some_and(Value::is_null)
-                && let Some(Value::String(english)) = text.get("en")
-            {
-                return Some(english.clone());
-            }
-            object.values().find_map(first_missing)
-        }
-        Value::Array(items) => items.iter().find_map(first_missing),
-        _ => None,
-    }
 }
 
 /// The schema a `$ref` of the form `#/$defs/<name>` points to, within `root`.
@@ -1264,10 +1239,7 @@ mod tests {
     }
 
     #[test]
-    fn the_first_label_without_dutch_is_found() {
-        let value = json!({ "a": [{ "text": { "en": "Name", "nl": null } }] });
-        assert_eq!(first_missing(&value), Some("Name".to_owned()));
-        assert!(first_missing(&json!({ "text": { "en": "A", "nl": "B" } })).is_none());
+    fn a_text_member_is_found_at_any_depth() {
         assert!(has_text_member(&json!({ "x": { "text": "A" } })));
     }
 

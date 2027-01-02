@@ -4,6 +4,7 @@ use laravel::http::{Response, header};
 use serde_json::Value;
 
 use super::bundle::{BundleFacts, STATIC_BASE};
+use crate::language::Offered;
 
 /// The policy of every document answer: no framing by another origin, scripts from the admin's
 /// own origin only (the shell has no inline script; the boot payload is a JSON element, which
@@ -38,7 +39,7 @@ fn with_document_headers(response: Response) -> Response {
 pub(crate) fn document(
     facts: &BundleFacts,
     status: u16,
-    language: &str,
+    language: &Offered,
     theme: &str,
     boot: &Value,
 ) -> Response {
@@ -46,7 +47,7 @@ pub(crate) fn document(
     html.push_str("<!doctype html>\n");
     html.push_str(&format!(
         "<html lang=\"{}\" data-theme=\"{}\">\n<head>\n",
-        attribute(language),
+        attribute(language.tag().as_str()),
         attribute(theme)
     ));
     html.push_str("<meta charset=\"utf-8\">\n");
@@ -79,6 +80,10 @@ pub(crate) fn document(
             href(preload)
         ));
     }
+    html.push_str(&format!(
+        "<link rel=\"preload\" as=\"fetch\" crossorigin href=\"{}\">\n",
+        attribute(&language.texts_url())
+    ));
     if let Some(script) = &facts.script {
         html.push_str(&format!(
             "<script type=\"module\" src=\"{}\"></script>\n",

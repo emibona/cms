@@ -5,7 +5,7 @@
 use oxleaf::prelude::*;
 
 #[derive(ContentType)]
-#[tabs(main(en = "Main"))]
+#[tabs(main = "Main")]
 pub struct Page {
     pub title: String,
     #[field(tab = "extra")]

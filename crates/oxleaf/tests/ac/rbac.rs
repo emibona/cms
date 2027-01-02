@@ -173,20 +173,6 @@ async fn ac_rbac_05_an_invalid_handle_and_a_missing_users_manage_stop_the_boot()
 }
 
 #[laravel::test]
-async fn ac_rbac_28_a_label_in_another_language_than_en_or_nl_stops_the_boot() {
-    let failure = boot_failure(mini_note::configure_with_a_german_manager_label).await;
-
-    assert!(
-        failure.message.contains(ROLES_INVALID),
-        "{}",
-        failure.message
-    );
-    let line = line_with(&failure, "unknown admin language");
-    assert!(line.contains("manager"), "{}", failure.message);
-    assert!(line.contains("de"), "{}", failure.message);
-}
-
-#[laravel::test]
 async fn ac_rbac_08_a_leaf_action_is_allowed_on_the_sites_an_assignment_covers() {
     let app = TestApp::fixture(Fixture::Ux).await;
     let access = access(&app);
@@ -359,7 +345,7 @@ async fn mini_note_boots_with_its_roles_in_registration_order() {
     assert_eq!(handles, ["manager", "pub-only", "edit-only"]);
 
     let manager = roles.get("manager").expect("manager");
-    assert_eq!(manager.label("en"), "Manager");
+    assert_eq!(manager.label(), "Manager");
     assert_eq!(manager.capabilities(), Capability::ALL);
     // Declared with `allow([Edit])` and no label (AC-RBAC-06 reads this through `role_get`).
     let edit_only = roles.get("edit-only").expect("edit-only");
@@ -367,8 +353,7 @@ async fn mini_note_boots_with_its_roles_in_registration_order() {
         edit_only.leaf_actions(),
         [LeafAction::View, LeafAction::Edit]
     );
-    assert_eq!(edit_only.label("en"), "Edit only");
-    assert_eq!(edit_only.label("nl"), "Edit only");
+    assert_eq!(edit_only.label(), "Edit only");
     assert!(roles.get("no-such-role").is_none());
 }
 
@@ -389,7 +374,7 @@ async fn the_ux_registration_has_the_five_roles_of_admin_ux_4_7() {
         ]
     );
     let editor = roles.get("editor").expect("editor");
-    assert_eq!(editor.label("en"), "Editor");
+    assert_eq!(editor.label(), "Editor");
     // AC-RBAC-02 reads these through `role_get`.
     assert_eq!(editor.leaf_actions(), [LeafAction::View, LeafAction::Edit]);
     assert_eq!(
@@ -486,7 +471,7 @@ async fn provisioned(
             id: None,
             name: name.to_owned(),
             email: email.to_owned(),
-            admin_language: AdminLanguage::En,
+            admin_language: AdminLanguage::new("en"),
             password: Some(FIXTURE_PASSWORD.to_owned()),
             status: UserStatus::Active,
             assignments,
@@ -1756,19 +1741,20 @@ async fn role_get_orders_the_holders_by_name_and_scope() {
 async fn role_labels_and_descriptions_follow_the_readers_admin_language() {
     let app = TestApp::builder()
         .configure(|ox| {
+            ox.admin_languages(["en", "nl"]);
             ox.site_group("g", |group| {
                 group.site("g-en", |site| site.locale("en"));
             });
             ox.role(
                 oxleaf::auth::Role::new("chief")
-                    .label("en", "Chief")
-                    .label("nl", "Hoofd")
-                    .description("en", "Runs everything.")
+                    .label("Chief")
+                    .description("Runs everything.")
                     .allow(LeafAction::ALL)
                     .capabilities(Capability::ALL),
             );
             ox.role(oxleaf::auth::Role::new("reader").allow([View]));
         })
+        .lang("nl", r#"{ "Chief": "Hoofd" }"#)
         .user(oxleaf::testing::SeedUser {
             name: "Noor Chief",
             email: "noor@oxleaf.test",
@@ -1847,7 +1833,7 @@ fn invite_x(assignment: AssignmentInput) -> InviteUser {
     InviteUser {
         name: "X".to_owned(),
         email: "x@oxleaf.test".to_owned(),
-        admin_language: AdminLanguage::En,
+        admin_language: None,
         assignments: vec![assignment],
     }
 }

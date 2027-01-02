@@ -12,10 +12,6 @@ use serde::{Deserialize, Serialize};
 /// `zeta.notes.view`: install-wide.
 pub(crate) const NOTES_VIEW: ExtensionCapability = ExtensionCapability::install("zeta.notes.view");
 
-fn both(english: &str, dutch: &str) -> Label {
-    Label::new(english).with("nl", dutch)
-}
-
 /// The test extension `Zeta`.
 pub(crate) struct Zeta;
 
@@ -23,20 +19,17 @@ impl Extension for Zeta {
     const NAMESPACE: &'static str = "zeta";
     const VERSION: &'static str = "0.0.1";
 
-    fn label() -> Label {
-        both("Zeta", "Zeta")
+    fn label() -> &'static str {
+        "Zeta"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
-        ext.capability(NOTES_VIEW, both("View notes", "Notities bekijken"))
+        ext.capability(NOTES_VIEW, "View notes")
             .read::<NoteList>()
             .resource(
-                Resource::new("notes", ("Notes", "Notities"))
+                Resource::new("notes", "Notes")
                     .needs([Permission::Capability(NOTES_VIEW.into())])
-                    .index(
-                        Table::read("zeta_note_list")
-                            .column(Column::text("name", ("Name", "Naam"))),
-                    ),
+                    .index(Table::read("zeta_note_list").column(Column::text("name", "Name"))),
             );
     }
 }

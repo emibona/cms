@@ -64,33 +64,53 @@ test("the bulk Delete of the library keeps the selection it opened with: a new r
 });
 
 test("a failed usage read of the bulk Delete is unknown, never unused: Move to trash stays disabled until Try again reads it", async () => {
+  const user = userEvent.setup();
+  let fail!: (error: AdminError) => void;
+  const pending = new Promise<never>((_, reject) => {
+    fail = reject;
+  });
+  const offline = new AdminError("network", 0, "offline");
   let banner = 0;
-  const { data } = renderDialog([OFFICE, BANNER], {
+  const { data } = renderDialog([OFFICE, BANNER, { ...BANNER, id: "free", filename: "free.png" }], {
     asset_usages: (input) => {
-      if ((input as { asset: string }).asset !== BANNER.id) return unused();
+      const { asset } = input as { asset: string };
+      if (asset === OFFICE.id) return Promise.resolve({ total: 1, hidden: 1, items: [] });
+      if (asset !== BANNER.id) return unused();
       banner += 1;
-      return banner === 1 ? Promise.reject(new AdminError("network", 0, "offline")) : unused();
+      if (banner === 1) return Promise.reject(offline);
+      return banner === 2 ? pending : unused();
     },
   });
-  const dialog = await screen.findByRole("alertdialog", { name: "Move 2 items to the trash?" });
-
+  const dialog = await screen.findByRole("alertdialog", { name: "Move 3 items to the trash?" });
+  const confirm = within(dialog).getByRole("button", { name: "Move to trash" });
   const alert = await within(dialog).findByRole("alert");
   expect(alert.textContent).toContain("Something went wrong. Try again.");
-  expect(within(dialog).getByRole("button", { name: "Move to trash" })).toHaveProperty(
-    "disabled",
-    true,
-  );
+  expect(confirm).toHaveProperty("disabled", true);
 
-  await userEvent.setup().click(within(alert).getByRole("button", { name: "Try again" }));
+  const retry = within(alert).getByRole("button", { name: "Try again" });
+  retry.focus();
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(retry);
+  expect(retry.getAttribute("aria-busy")).toBe("true");
+  expect(retry.classList.contains("aria-busy:opacity-50")).toBe(true);
+  expect(dialog.textContent).toContain(OFFICE.filename);
+  expect(confirm).toHaveProperty("disabled", true);
+  await user.keyboard("{Enter}");
+  await user.dblClick(retry);
+  expect(usageReads(data)).toBe(4);
 
+  fail(offline);
   await vi.waitFor(() => {
-    expect(within(dialog).getByRole("button", { name: "Move to trash" })).toHaveProperty(
-      "disabled",
-      false,
-    );
+    expect(retry.getAttribute("aria-busy")).toBeNull();
+  });
+  expect(document.activeElement).toBe(retry);
+  expect(confirm).toHaveProperty("disabled", true);
+  await user.keyboard("{Enter}");
+  await vi.waitFor(() => {
+    expect(confirm).toHaveProperty("disabled", false);
   });
   expect(within(dialog).queryByRole("alert")).toBeNull();
-  expect(usageReads(data)).toBe(3);
+  expect(usageReads(data)).toBe(5);
 });
 
 test("a bulk Delete that fails for one asset says so, and Undo restores only the others", async () => {

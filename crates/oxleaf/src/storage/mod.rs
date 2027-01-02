@@ -113,25 +113,33 @@ pub fn open(
     sites: std::sync::Arc<crate::site::SiteRegistry>,
     clock: std::sync::Arc<dyn crate::clock::Clock>,
 ) -> Result<std::sync::Arc<dyn Storage>, StorageError> {
-    open_with_roles(connection, schema, sites, clock, std::sync::Arc::default())
+    open_for_app(
+        connection,
+        schema,
+        sites,
+        clock,
+        std::sync::Arc::default(),
+        std::sync::Arc::default(),
+    )
 }
 
-/// [`open`] with the roles the app registered, which the transactions carry for the auth
-/// module's writes (`oxleaf::auth::provision`). `OxleafServiceProvider` builds the app's storage
+/// [`open`] with the roles the app registered and the languages of its admin, which the
+/// transactions carry for the auth module's writes (`oxleaf::auth::provision`). `OxleafServiceProvider` builds the app's storage
 /// with it.
 ///
 /// # Errors
 ///
 /// As [`open`].
-pub(crate) fn open_with_roles(
+pub(crate) fn open_for_app(
     connection: laravel::db::Connection,
     schema: std::sync::Arc<crate::schema::SchemaDescription>,
     sites: std::sync::Arc<crate::site::SiteRegistry>,
     clock: std::sync::Arc<dyn crate::clock::Clock>,
     roles: std::sync::Arc<crate::auth::Roles>,
+    languages: std::sync::Arc<crate::language::Languages>,
 ) -> Result<std::sync::Arc<dyn Storage>, StorageError> {
     let backend = backend_of(&connection)?;
-    let handle = handle::Handle::open(backend, connection, schema, sites, clock, roles)?;
+    let handle = handle::Handle::open(backend, connection, schema, sites, clock, roles, languages)?;
     Ok(std::sync::Arc::new(handle))
 }
 

@@ -7,7 +7,7 @@ import { FormApi } from "@tanstack/react-form";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AdminData } from "../../data/client";
 import type { ActionAssetUpdateInput, ReadAssetGetOutput } from "../../data/contract.gen";
-import { AdminError, fieldProblems, type FieldProblem } from "../../data/errors";
+import { AdminError, fieldProblems, notFoundResource, type FieldProblem } from "../../data/errors";
 import { equal } from "../../lib/equal";
 import {
   createConflict,
@@ -346,7 +346,10 @@ export function createAssetForm(options: AssetFormOptions): AssetForm {
         await conflict.stale(failure);
         return false;
       }
-      if (failure.kind === "trashed") {
+      if (
+        failure.kind === "trashed" ||
+        (failure.kind === "not_found" && notFoundResource(failure) === "asset")
+      ) {
         conflict.trashed(trashedBy(failure) ?? { actor: null, at: null });
         return false;
       }

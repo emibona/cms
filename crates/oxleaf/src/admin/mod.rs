@@ -32,6 +32,7 @@ pub(crate) mod screens;
 mod shell;
 mod statics;
 
+pub(crate) use self::bundle::short_hash;
 pub use self::bundle::{AdminBundle, STATIC_BASE};
 pub(crate) use self::describe::Descriptions;
 pub use self::navigation::Navigation;
@@ -40,6 +41,7 @@ pub use self::navigation::Navigation;
 /// define, which the admin's bundles hold beside `oxleaf::schema::MESSAGE_KEYS`.
 pub const SERVER_MESSAGE_KEYS: &[&str] = &[
     "account.currentPasswordWrong",
+    "account.languageUnknown",
     "asset.filename.exists",
     "asset.filename.extension",
     "asset.filename.invalid",
@@ -92,6 +94,7 @@ pub(crate) fn register(
     admin_origin: &str,
     poll_interval_ms: u32,
     resources: Vec<(&'static str, Vec<&'static str>)>,
+    languages: std::sync::Arc<crate::language::Languages>,
 ) {
     http::register(
         app,
@@ -101,6 +104,7 @@ pub(crate) fn register(
             admin_origin,
             poll_interval_ms,
             resources,
+            languages,
         ),
     );
 }

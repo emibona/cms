@@ -7,7 +7,12 @@ import {
 } from "@oxleaf/core";
 import { router, usePage } from "@inertiajs/react";
 import { useEffect, useMemo, useState, type ComponentType, type JSX, type ReactNode } from "react";
-import { OxleafScope, type BlockComponentProps, type RichTextComponents } from "../provider.js";
+import {
+  OxleafScope,
+  type BlockComponentProps,
+  type OxleafPage,
+  type RichTextComponents,
+} from "../provider.js";
 import { OxleafLink } from "./link.js";
 
 type Props = LeafProps | NotFoundProps;
@@ -33,24 +38,26 @@ function oxleafOf(page: PageLike | null | undefined): Props | null {
   return typeof value === "object" && value !== null ? (value as Props) : null;
 }
 
+/** What the Oxleaf hooks read of a page object. */
+function oxleafPage(page: PageLike): OxleafPage {
+  return {
+    value: oxleafOf(page),
+    strings: page.props?.["oxleafStrings"] as SiteStrings | undefined,
+  };
+}
+
 /**
- * The page prop `oxleaf` of the page Inertia is rendering, read while it renders, so a page never
- * sees the props of the page before it; null outside Inertia's app component.
+ * The page Inertia is rendering, read while it renders, so a page never sees the props of the page
+ * before it; null outside Inertia's app component.
  */
-function usePageOxleaf(): Props | null {
+function useInertiaPage(): OxleafPage | null {
+  let page: PageLike;
   try {
-    return oxleafOf(usePage() as PageLike);
+    page = usePage() as PageLike;
   } catch {
     return null;
   }
-}
-
-function usePageStrings(): SiteStrings | undefined {
-  try {
-    return usePage().props?.["oxleafStrings"] as SiteStrings | undefined;
-  } catch {
-    return undefined;
-  }
+  return oxleafPage(page);
 }
 
 /**
@@ -114,10 +121,8 @@ export function OxleafInertia({
 
   return (
     <OxleafScope
-      value={oxleafOf(current) as Props}
-      strings={current.props?.["oxleafStrings"] as SiteStrings | undefined}
-      usePageStrings={usePageStrings}
-      usePageValue={usePageOxleaf}
+      {...oxleafPage(current)}
+      usePage={useInertiaPage}
       blocks={blocks}
       embedConsent={embedConsent}
       nodes={nodes}

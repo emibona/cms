@@ -51,7 +51,7 @@ mod assignment;
 mod invitation;
 pub(crate) mod mail;
 mod models;
-mod password;
+pub(crate) mod password;
 pub mod provision;
 pub(crate) mod prune;
 mod read;
@@ -96,9 +96,10 @@ pub use self::token::{
 };
 pub use self::tokens::{CreateToken, RevokeToken, TokenCreated, TokenResult};
 pub use self::ui_state::{RecentLeaf, UiStateSet, ui_state_set};
-pub use self::user::{AdminLanguage, Theme, UserStatus};
+pub use self::user::{Theme, UserStatus};
 pub(crate) use self::users::INVITATION_LIFETIME;
 pub use self::users::{
     DeactivateUser, InvitationResult, InviteUser, ReactivateUser, ResendInvitation, UpdateUser,
     UserResult, UserStatusResult, UserVersionResult,
 };
+pub use crate::language::AdminLanguage;

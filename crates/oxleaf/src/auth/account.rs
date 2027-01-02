@@ -86,14 +86,23 @@ impl Action for UpdateAccount {
         acting_user::<Self>(cx).map(|_| ())
     }
 
-    async fn validate(&self, _cx: &mut ActionCx<'_>) -> Result<(), Error> {
-        match self
+    async fn validate(&self, cx: &mut ActionCx<'_>) -> Result<(), Error> {
+        let languages = &cx.tx().shared().languages;
+        let problems: Vec<Problem> = self
             .name
             .as_deref()
             .and_then(|name| provision::name_problem(name.trim()))
-        {
-            None => Ok(()),
-            Some(problem) => Err(provision::form_failed(vec![problem])),
+            .into_iter()
+            .chain(
+                self.admin_language
+                    .as_ref()
+                    .and_then(|language| languages.problem(language, "admin_language")),
+            )
+            .collect();
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            Err(provision::form_failed(problems))
         }
     }
 

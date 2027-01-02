@@ -13,11 +13,13 @@ const OUT_DIR = resolve(here, "../crates/oxleaf/admin-dist");
 
 /** The router and data source this build is made for: TanStack Router and Query over R4. */
 const OUTCOME = "spa";
-const LOCALES = ["en", "nl"];
+/** The texts of the languages Oxleaf ships, which the crate composes and serves. */
+const TEXTS = resolve(here, "src/i18n/locales");
 
 /**
  * Emits the three favicon files of the brand as hashed assets and writes `build.json`, which
- * records them with the outcome, the locales and the build time.
+ * records them with the outcome, the languages and the build time, and copies the texts of each
+ * language to `texts/`.
  */
 function oxleafIcons(): Plugin {
   const files = [
@@ -40,6 +42,14 @@ function oxleafIcons(): Plugin {
       }
     },
     generateBundle() {
+      const languages = readdirSync(TEXTS).sort();
+      for (const name of languages) {
+        this.emitFile({
+          type: "asset",
+          fileName: `texts/${name}`,
+          source: readFileSync(join(TEXTS, name)),
+        });
+      }
       const icons: Record<string, string> = {};
       for (const file of files) {
         icons[file.key] = this.getFileName(references.get(file.key) ?? "");
@@ -48,7 +58,12 @@ function oxleafIcons(): Plugin {
         type: "asset",
         fileName: "build.json",
         source: `${JSON.stringify(
-          { outcome: OUTCOME, locales: LOCALES, built_at: new Date().toISOString(), icons },
+          {
+            outcome: OUTCOME,
+            locales: languages.map((name) => name.replace(/\.json$/, "")),
+            built_at: new Date().toISOString(),
+            icons,
+          },
           null,
           2,
         )}\n`,

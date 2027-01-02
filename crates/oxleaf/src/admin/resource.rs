@@ -11,13 +11,14 @@ use serde_json::{Map, Value, json};
 
 pub use crate::action::Permission;
 use crate::audit::TargetKind;
-use crate::schema::{FieldType, Label, LinkType};
+use crate::language::Offered;
+use crate::schema::{FieldType, LinkType};
 
 // --- texts ---
 
-/// A displayed string in English and Dutch: an `(English, Dutch)` pair, or a [`Label`] that has
-/// `nl` (a `Label` without it stops the boot). Only Oxleaf's own descriptions name a key of the
-/// admin's catalogue.
+/// A displayed string: a source text, which the `lang/<locale>.json` files of the extension and the
+/// site translate. It may hold ICU arguments, which [`arg`](Text::arg) fills. Only Oxleaf's own
+/// descriptions name a key of the admin's catalogue.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
     body: TextBody,
@@ -27,7 +28,7 @@ pub struct Text {
 #[derive(Clone, Debug, PartialEq)]
 enum TextBody {
     Key(&'static str),
-    Pair { en: String, nl: Option<String> },
+    Source(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -37,21 +38,12 @@ enum TextArg {
 }
 
 impl Text {
-    /// The English text; for a catalogue key, the key.
+    /// The source text; for a catalogue key, the key.
     #[must_use]
-    pub fn en(&self) -> &str {
+    pub fn source(&self) -> &str {
         match &self.body {
             TextBody::Key(key) => key,
-            TextBody::Pair { en, .. } => en,
-        }
-    }
-
-    /// The Dutch text, when there is one; `None` for a catalogue key.
-    #[must_use]
-    pub fn nl(&self) -> Option<&str> {
-        match &self.body {
-            TextBody::Key(_) => None,
-            TextBody::Pair { nl, .. } => nl.as_deref(),
+            TextBody::Source(text) => text,
         }
     }
 
@@ -79,21 +71,15 @@ impl Text {
     /// The text as the description's JSON holds it.
     pub(crate) fn json(&self, cx: &Cx<'_>) -> Value {
         let mut out = Map::new();
-        match (&self.body, cx.language) {
-            (TextBody::Key(key), _) => {
-                out.insert("key".into(), json!(key));
+        match &self.body {
+            TextBody::Key(key) => out.insert("key".into(), json!(key)),
+            TextBody::Source(text) => {
+                let text = cx
+                    .language
+                    .map_or(text.as_str(), |language| language.label(text));
+                out.insert("text".into(), json!(text))
             }
-            (TextBody::Pair { en, nl }, None) => {
-                out.insert("text".into(), json!({ "en": en, "nl": nl }));
-            }
-            (TextBody::Pair { en, nl }, Some(language)) => {
-                let text = match (language, nl) {
-                    ("nl", Some(nl)) => nl,
-                    _ => en,
-                };
-                out.insert("text".into(), json!(text));
-            }
-        }
+        };
         if !self.args.is_empty() {
             let mut args = Map::new();
             for (name, arg) in &self.args {
@@ -109,29 +95,16 @@ impl Text {
     }
 }
 
-impl From<(&'static str, &'static str)> for Text {
-    fn from((en, nl): (&'static str, &'static str)) -> Text {
-        Text {
-            body: TextBody::Pair {
-                en: en.to_owned(),
-                nl: Some(nl.to_owned()),
-            },
-            args: Vec::new(),
-        }
+impl From<&str> for Text {
+    fn from(source: &str) -> Text {
+        Text::from(source.to_owned())
     }
 }
 
-impl From<Label> for Text {
-    fn from(label: Label) -> Text {
-        let nl = label
-            .languages()
-            .find(|(language, _)| *language == "nl")
-            .map(|(_, text)| text.to_owned());
+impl From<String> for Text {
+    fn from(source: String) -> Text {
         Text {
-            body: TextBody::Pair {
-                en: label.en().to_owned(),
-                nl,
-            },
+            body: TextBody::Source(source),
             args: Vec::new(),
         }
     }
@@ -148,11 +121,11 @@ pub(crate) struct ActionFacts {
 /// The badges of a member's values: value, tone and text.
 pub(crate) type Tones = Vec<(&'static str, Tone, Text)>;
 
-/// How a description is written as JSON: with its texts resolved to a language, or unresolved
-/// (the canonical form the admin version hashes), and with the facts of the actions it names.
+/// How a description is written as JSON: with its texts in a language, or as their source
+/// texts (the canonical form the admin version hashes), and with the facts of the actions it names.
 pub(crate) struct Cx<'a> {
-    /// The language texts resolve to; `None` writes them unresolved.
-    pub(crate) language: Option<&'a str>,
+    /// The language texts are shown in; `None` writes their source texts.
+    pub(crate) language: Option<&'a Offered>,
     /// The facts of an action, by wire name.
     pub(crate) action: &'a dyn Fn(&str) -> Option<ActionFacts>,
     /// The wire values of an enumeration family, in declaration order.
@@ -2409,9 +2382,9 @@ mod tests {
 
     #[test]
     fn leaving_the_row_is_not_enough_to_claim_a_deletion() {
-        let resource = Resource::new("variants", ("Variants", "Varianten"));
+        let resource = Resource::new("variants", "Variants");
         let cx = Cx {
-            language: Some("en"),
+            language: None,
             action: &|name| {
                 Some(ActionFacts {
                     needs: Vec::new(),
@@ -2423,7 +2396,7 @@ mod tests {
         };
         for then in [Then::RemoveRow, Then::ToIndex] {
             let toast = |action| {
-                Control::dispatch(action, ("Run", "Uitvoeren"))
+                Control::dispatch(action, "Run")
                     .success(Success::new().then(then))
                     .json(&cx, &resource)["success"]["toast"]
                     .clone()
@@ -2444,35 +2417,18 @@ mod tests {
     }
 
     #[test]
-    fn a_text_resolves_to_the_language_or_stays_canonical() {
-        let none = |_: &str| None;
-        let no_enums = |_: &str| Vec::new();
-        let text = Text::from(("Variants", "Varianten"));
-        let en = Cx {
-            language: Some("en"),
-            action: &none,
-            enums: &no_enums,
-        };
-        let nl = Cx {
-            language: Some("nl"),
-            action: &none,
-            enums: &no_enums,
-        };
-        let canonical = Cx {
+    fn a_text_is_its_source_or_a_key() {
+        let cx = Cx {
             language: None,
-            action: &none,
-            enums: &no_enums,
+            action: &|_| None,
+            enums: &|_| Vec::new(),
         };
-        assert_eq!(text.json(&en), json!({ "text": "Variants" }));
-        assert_eq!(text.json(&nl), json!({ "text": "Varianten" }));
         assert_eq!(
-            text.json(&canonical),
-            json!({ "text": { "en": "Variants", "nl": "Varianten" } })
+            Text::from("Variants").json(&cx),
+            json!({ "text": "Variants" })
         );
-        let english_only = Text::from(Label::new("Name"));
-        assert_eq!(english_only.json(&nl), json!({ "text": "Name" }));
         assert_eq!(
-            Text::key("list.add").singular("type").json(&nl),
+            Text::key("list.add").singular("type").json(&cx),
             json!({ "key": "list.add", "args": { "type": { "singular": true } } })
         );
     }

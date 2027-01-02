@@ -6,7 +6,7 @@
 //!   `kit.stamp_created`, `kit.stamp_refunded`; target kind `kit.stamp`; message key
 //!   `kit.label.required` ("Enter a label."); actions [`CreateStamp`] (`kit_stamp_create`) and
 //!   [`RefundStamp`] (`kit_stamp_refund`, user only); read [`StampList`] (`kit_stamp_list`). Every
-//!   label has English and Dutch.
+//!   label is a source text.
 //! - [`KitServiceProvider`] registers the framework migration `create_kit_stamps`
 //!   (`kit_stamps`: `id` uuid primary key, `label` text, `refunded` boolean, `created_at`
 //!   timestamp) and two test routes: `POST /__kit/webhook` with `{ "label": … }` dispatches
@@ -83,8 +83,8 @@ impl<const V: u8> Extension for KitWith<V> {
     };
     const VERSION: &'static str = "1.2.3";
 
-    fn label() -> Label {
-        both("Kit")
+    fn label() -> &'static str {
+        "Kit"
     }
 
     fn register(ext: &mut ExtensionBuilder) {
@@ -98,20 +98,17 @@ impl<const V: u8> Extension for KitWith<V> {
             }
             _ => {}
         }
-        ext.capability(STAMPS_VIEW, both("View stamps"))
-            .capability(STAMPS_MANAGE, both("Manage stamps"));
+        ext.capability(STAMPS_VIEW, "View stamps")
+            .capability(STAMPS_MANAGE, "Manage stamps");
         if V == KIT_CAPABILITY_KEY {
-            ext.capability(
-                ExtensionCapability::install("stamps.view"),
-                both("View stamps"),
-            );
+            ext.capability(ExtensionCapability::install("stamps.view"), "View stamps");
         }
-        ext.audit_code("kit.stamp_created", both("Created a stamp"))
-            .audit_code("kit.stamp_refunded", both("Refunded a stamp"))
-            .target_kind(TargetKind::extension("kit.stamp"), both("Stamp"))
-            .message("kit.label.required", both("Enter a label."));
+        ext.audit_code("kit.stamp_created", "Created a stamp")
+            .audit_code("kit.stamp_refunded", "Refunded a stamp")
+            .target_kind(TargetKind::extension("kit.stamp"), "Stamp")
+            .message("kit.label.required", "Enter a label.");
         if V == KIT_MESSAGE_KEY {
-            ext.message("label.required", both("Enter a label."));
+            ext.message("label.required", "Enter a label.");
         }
         match V {
             KIT_WIRE_NAME => ext.action::<CreateStampWireName>(),
@@ -125,11 +122,6 @@ impl<const V: u8> Extension for KitWith<V> {
             _ => ext.read::<StampList>(),
         };
     }
-}
-
-/// A label whose Dutch text is the English one.
-pub fn both(text: &str) -> Label {
-    Label::new(text).with("nl", text)
 }
 
 /// The test provider of `Kit`: its migration `create_kit_stamps` and its test routes.

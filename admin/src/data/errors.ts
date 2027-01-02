@@ -148,6 +148,13 @@ export function trashInfo(error: AdminError): { actor: unknown; at: string | nul
   };
 }
 
+/** What resource a `not_found` error names (such as `"asset"`, `"folder"` or `"leaf"`). */
+export function notFoundResource(error: AdminError): string | null {
+  if (error.kind !== "not_found") return null;
+  const resource = error.payload["resource"];
+  return typeof resource === "string" ? resource : null;
+}
+
 /** The retry delay of a `rate_limited` error, in seconds. */
 export function retryAfterSeconds(error: AdminError): number | null {
   const seconds = error.payload["retry_after_seconds"];

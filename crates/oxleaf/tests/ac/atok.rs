@@ -473,7 +473,7 @@ async fn ac_atok_15_a_token_may_not_mint_revoke_manage_users_or_read_user_data()
     let invite = InviteUser {
         name: "Mallory".to_owned(),
         email: "mallory@oxleaf.test".to_owned(),
-        admin_language: oxleaf::auth::AdminLanguage::En,
+        admin_language: None,
         assignments: vec![AssignmentInput {
             role: "viewer".to_owned(),
             scope: Scope::SiteGroup("demo".to_owned()),

@@ -55,6 +55,7 @@ impl Handle {
         sites: Arc<SiteRegistry>,
         clock: Arc<dyn Clock>,
         roles: Arc<Roles>,
+        languages: Arc<crate::language::Languages>,
     ) -> Result<Handle, StorageError> {
         let engine = match backend {
             #[cfg(feature = "postgres")]
@@ -72,7 +73,7 @@ impl Handle {
             }
         };
         Ok(Handle {
-            shared: Arc::new(Shared::new(backend, schema, sites, clock, roles)),
+            shared: Arc::new(Shared::new(backend, schema, sites, clock, roles, languages)),
             connection,
             engine,
             supported: OnceCell::new(),

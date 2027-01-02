@@ -1,17 +1,19 @@
 import { Copy, Ellipsis, ExternalLink, Link2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { hasCapability } from "../app/access";
+import { afterReadFailure, readFailure, type ReadFailure } from "../app/actions";
 import { EditorBar } from "../app/ActionBar";
 import { useAdminRouter } from "../app/adminRouter";
 import { useRestoreAssets } from "../app/AssetDialogs";
 import { AssetThumb, fileTypeName } from "../app/AssetThumb";
+import { ReadFailureAlert } from "../app/ReadFailureAlert";
 import { UsageList, usageLabel } from "../app/UsageList";
 import type { ViewProps } from "../app/views";
 import { useData } from "../data/context";
 import type { ReadAssetUsagesOutput } from "../data/contract.gen";
 import { AdminError } from "../data/errors";
 import { siteOf, useSchema } from "../data/schema";
-import { useSession } from "../data/session";
+import { useSession, useSessionStore } from "../data/session";
 import { AssetConflicts, AssetMetaForm, libraryUrl } from "../form/asset/AssetForm";
 import { cropPreviews, FocalPointEditor } from "../form/asset/FocalPoint";
 import {
@@ -36,6 +38,11 @@ import { useToasts } from "../ui/Toast";
 
 type Usages = ReadAssetUsagesOutput.Root;
 
+type BlockedUsages =
+  | { kind: "initial" }
+  | { kind: "loaded"; usages: Usages }
+  | { kind: "failed"; failure: ReadFailure };
+
 const NO_USAGES: Usages = { total: 0, hidden: 0, items: [] };
 
 /** The view `asset.detail`: an asset's focal point, metadata per site, usage and deletion. */
@@ -54,7 +61,7 @@ export default function View({ props }: ViewProps) {
  */
 function UsageLinks({ usages: { items, total } }: { usages: Usages }) {
   const schema = useSchema();
-  const language = useLanguage();
+  useLanguage();
   const siteName = (handle: string) =>
     (schema === null ? null : siteOf(schema, handle))?.site.name ?? handle;
   return (
@@ -62,9 +69,7 @@ function UsageLinks({ usages: { items, total } }: { usages: Usages }) {
       total={total}
       entries={items.map((item) => {
         const labels = [
-          ...new Set(
-            item.schema_paths.map((path) => usageLabel(schema, item.content_type, path, language)),
-          ),
+          ...new Set(item.schema_paths.map((path) => usageLabel(schema, item.content_type, path))),
         ];
         const title = item.title === "" ? t("common.untitled") : item.title;
         return {
@@ -153,6 +158,7 @@ function Detail({
   const data = useData();
   const router = useAdminRouter();
   const session = useSession();
+  const sessionStore = useSessionStore();
   const toasts = useToasts();
   const form = useAssetForm(() =>
     createAssetForm({
@@ -213,16 +219,41 @@ function Detail({
   const restore = useRestoreAssets();
   const [deleting, setDeleting] = useState<"confirm" | "blocked" | null>(null);
   // The "can't be deleted" dialog lists the usages of "Used in", unless a refused delete brought
-  // newer ones.
-  const [fresh, setFresh] = useState<Usages | null>(null);
+  // newer ones or failed to read them.
+  const [blockedState, setBlockedState] = useState<BlockedUsages>({ kind: "initial" });
   const [busy, setBusy] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const blocked = fresh ?? usages;
+  const retryingBlocked = useRef(false);
+  const blockedUsages =
+    blockedState.kind === "initial"
+      ? usages
+      : blockedState.kind === "loaded"
+        ? blockedState.usages
+        : null;
+
+  const loadBlockedUsages = async (retrying = false) => {
+    if (retrying && retryingBlocked.current) return;
+    retryingBlocked.current = true;
+    try {
+      setBlockedState({
+        kind: "loaded",
+        usages: await data.read("asset_usages", { asset: asset.id }),
+      });
+      if (retrying) closeRef.current?.focus();
+    } catch (error) {
+      const failure = readFailure(error);
+      setBlockedState({ kind: "failed", failure });
+      afterReadFailure(data, sessionStore, error);
+      if (retrying && !failure.retry) closeRef.current?.focus();
+    } finally {
+      retryingBlocked.current = false;
+    }
+  };
 
   const startDelete = () => {
     if (usages.total > 0) {
-      setFresh(null);
+      setBlockedState({ kind: "initial" });
       setDeleting("blocked");
     } else {
       setDeleting("confirm");
@@ -240,7 +271,7 @@ function Detail({
       toasts.success(t("asset.trash.done", { filename: asset.filename }), restore([asset]));
     } catch (error) {
       if (error instanceof AdminError && error.kind === "in_use") {
-        setFresh(await data.read("asset_usages", { asset: asset.id }).catch(() => null));
+        await loadBlockedUsages();
         setDeleting("blocked");
       } else {
         setDeleting(null);
@@ -473,9 +504,22 @@ function Detail({
           if (!open) setDeleting(null);
         }}
         title={t("asset.cantDelete", { filename: asset.filename })}
-        description={t("asset.usedPlaces", { n: blocked.total })}
+        description={
+          blockedUsages === null ? undefined : t("asset.usedPlaces", { n: blockedUsages.total })
+        }
         initialFocus={closeRef}
-        body={<UsedIn usages={blocked} />}
+        body={
+          blockedState.kind === "failed" ? (
+            <ReadFailureAlert
+              failure={blockedState.failure}
+              onRetry={() => {
+                void loadBlockedUsages(true);
+              }}
+            />
+          ) : (
+            <UsedIn usages={blockedState.kind === "loaded" ? blockedState.usages : usages} />
+          )
+        }
       >
         <Button
           ref={closeRef}
