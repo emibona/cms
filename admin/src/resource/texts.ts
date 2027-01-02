@@ -2,10 +2,9 @@
 // server already resolved to the user's language, formatted as ICU messages. Every text is plain
 // text; nothing is parsed as HTML or Markdown.
 
-import { IntlMessageFormat } from "intl-messageformat";
 import type { SchemaDescription } from "../data/schema";
 import type { SessionData } from "../data/session";
-import { currentLanguage, hasKey, t, tEnum, type EnumFamily } from "../i18n";
+import { formatPlainText, hasKey, t, tEnum, type EnumFamily } from "../i18n";
 import { resolveRef, str, type RefScope } from "./refs";
 import type { ResourceDescription, ResourceJson, TextArgJson, TextJson } from "./types";
 
@@ -15,21 +14,8 @@ export interface TextScope extends RefScope {
   schema?: SchemaDescription | null;
 }
 
-const formats = new Map<string, IntlMessageFormat>();
-
 function formatText(source: string, args: Record<string, string | number>): string {
-  const language = currentLanguage();
-  const cacheKey = `${language}\u0000${source}`;
-  let format = formats.get(cacheKey);
-  try {
-    if (format === undefined) {
-      format = new IntlMessageFormat(source, language === "nl" ? "nl-NL" : "en-GB");
-      formats.set(cacheKey, format);
-    }
-    return String(format.format(args));
-  } catch {
-    return source;
-  }
+  return formatPlainText(source, args);
 }
 
 /** A site's name from the schema description; the handle when the schema does not know it. */

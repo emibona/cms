@@ -192,6 +192,52 @@ test("a delete refused because the asset came into use lists the usages read aft
   expect(documentReads(data)).toBe(0);
 });
 
+test("when reading usages fails after a refused delete, the dialog shows an error without a count and keeps focus while retrying", async () => {
+  let reads = 0;
+  let resolveRetry!: (value: ReturnType<typeof usagesOn>) => void;
+  renderDetail(
+    { total: 0, hidden: 0, items: [] },
+    {
+      asset_delete: () => Promise.reject(new AdminError("in_use", 409, "The asset is in use.")),
+      asset_usages: () => {
+        reads += 1;
+        if (reads === 1) {
+          return Promise.reject(new AdminError("unavailable", 503, "Try again later."));
+        }
+        return new Promise((resolve) => {
+          resolveRetry = resolve;
+        });
+      },
+    },
+  );
+  const user = userEvent.setup();
+
+  await chooseDelete(user);
+  await user.click(
+    within(
+      await screen.findByRole("alertdialog", { name: "Move hero-mountains.jpg to the trash?" }),
+    ).getByRole("button", { name: "Move to trash" }),
+  );
+  const dialog = await screen.findByRole("alertdialog", {
+    name: "hero-mountains.jpg can't be deleted",
+  });
+
+  expect(within(dialog).queryByText(/Remove it from/i)).toBeNull();
+  const retry = within(dialog).getByRole("button", { name: "Try again" });
+  expect(retry).toBeTruthy();
+
+  await user.click(retry);
+  // While the retry is in flight, the failure alert stays mounted so keyboard focus is not lost.
+  expect(within(dialog).getByRole("button", { name: "Try again" })).toBe(retry);
+  expect(document.activeElement).toBe(retry);
+
+  resolveRetry(usagesOn(1));
+  expect(await within(dialog).findByText("Remove it from these 2 places first.")).toBeTruthy();
+  await within(dialog).findByRole("link", { name: "Page 1 · English · Blocks › Image › Image" });
+  expect(within(dialog).getAllByRole("link")).toHaveLength(2);
+  expect(within(dialog).queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
 test("AC-ADATA-56 Used in and the can't-be-deleted dialog of the asset detail link to the first 20 usages and count the rest", async () => {
   renderDetail(usagesOn(20));
 
