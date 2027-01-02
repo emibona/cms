@@ -1,10 +1,11 @@
+# Only packages of this repository: the lockfile loses the entry of a package that an install, or
+# Dependabot, does not find.
 packages:
   - admin
   - packages/*
   - fixtures/*
   - fixtures/starter/react
-  - fixtures/experiments/**
-  - tests/*
+  - tests/e2e
 
 # pnpm 12 reads its own settings from this file and no longer from .npmrc.
 # .npmrc keeps `engine-strict=true`, so an install refuses an unsupported engine; this line makes
