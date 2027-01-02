@@ -1,5 +1,13 @@
 import type { Locator, Page } from "./fixture.ts";
-import { expect, expectNoSeriousA11yViolations, ids, loginAs, setFault, test } from "./fixture.ts";
+import {
+  FIXTURE_NOW,
+  expect,
+  expectNoSeriousA11yViolations,
+  ids,
+  loginAs,
+  setFault,
+  test,
+} from "./fixture.ts";
 
 const PAGES = "/admin/sites/demo-en/panels/pages";
 
@@ -132,6 +140,7 @@ async function expectStatus(
 test("AC-TREE-06 rows show the status per site and the title of the current site", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(FIXTURE_NOW);
   await loginAs(page, "ada");
   await openPages(page);
   await expectStatus(page, "Contact", "Draft");
@@ -273,6 +282,7 @@ test.describe("on a phone", () => {
   test("AC-TREE-15 the rows fit a phone and the menu holds what they leave out", async ({
     page,
   }) => {
+    await page.clock.setFixedTime(FIXTURE_NOW);
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await loginAs(page, "ada");
