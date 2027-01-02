@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use laravel::db::{FromRow, col, values};
+use laravel::db::{FromRow, Value, col, values};
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
@@ -16,6 +16,7 @@ use crate::action::{Error, ErrorData, ErrorKind};
 use crate::audit::{ActorKind, ActorRef};
 use crate::clock::truncate_to_millis;
 use crate::id::{LeafId, TokenId, UserId};
+use crate::site::Site;
 use crate::storage::{Exec, Tx, database_error};
 
 /// The schedules' table.
@@ -72,7 +73,7 @@ pub(crate) async fn read(tx: &mut Tx, leaf: LeafId, site: &str) -> Result<Option
             .first()
             .await
             .map_err(query_error)?;
-        row.map(stored).transpose()
+        Ok(row.map(stored))
     })
     .await
 }
@@ -220,9 +221,7 @@ pub(crate) async fn take_of_leaves(tx: &mut Tx, leaves: &[LeafId]) -> Result<Vec
                 Ok(rows)
             })
             .await?;
-        for row in rows {
-            taken.push(stored(row)?);
-        }
+        taken.extend(rows.into_iter().map(stored));
     }
     taken.sort_by_key(|schedule| {
         (
@@ -289,30 +288,59 @@ pub(crate) async fn finish(tx: &mut Tx, id: i64) -> Result<(), Error> {
 }
 
 /// The schedules with a time at or before `now`, read through `exec` (the app's connection,
-/// outside any transaction), in the order of their `id`.
+/// outside any transaction), in the order of their `id`; only those on a registered site, as
+/// [`next_due`] reads them.
 ///
 /// # Errors
 ///
 /// The errors of the read.
 pub(crate) async fn due(exec: &Exec<'_>, now: Timestamp) -> Result<Vec<Schedule>, Error> {
     let now = truncate_to_millis(now);
+    let sites: Vec<&str> = exec.shared().sites.sites().map(Site::handle).collect();
     let rows: Vec<ScheduleRow> = exec
         .table(TABLE)?
-        .filter(col("publish_at").le(now) | col("unpublish_at").le(now))
+        .filter(
+            (col("publish_at").le(now) | col("unpublish_at").le(now)) & col("site").is_in(sites),
+        )
         .order_by(col("id").asc())
         .get()
         .await
         .map_err(query_error)?;
-    rows.into_iter().map(stored).collect()
+    Ok(rows.into_iter().map(stored).collect())
 }
 
-/// The earliest publish and unpublish across all processes. The two scalar subqueries each
-/// use an index, including on SQLite where two minima in one aggregate would scan the table.
+/// The earliest publish and unpublish across all processes, of the schedules on a registered site.
+/// Each of the two scalar subqueries walks its own index up to the first such schedule.
+///
+/// Nothing serves a site that left the registration, and an operation on it fails, so its schedule
+/// would stay pending and count as expired content for every other site. Its row stays: when the
+/// site returns, its overdue times run. A site that moved to another group is registered and still
+/// serves its pages, so its schedules count although their operations fail.
 pub(super) async fn next_due(exec: &mut Exec<'_>) -> Result<NextDue, Error> {
-    const NEXT_DUE: &str = "SELECT (SELECT MIN(publish_at) FROM oxleaf_schedules) AS next_publish, \
-                            (SELECT MIN(unpublish_at) FROM oxleaf_schedules) AS next_unpublish";
+    let sites: Vec<Value> = exec
+        .shared()
+        .sites
+        .sites()
+        .map(|site| site.handle().into())
+        .collect();
+    if sites.is_empty() {
+        return Ok(NextDue::default());
+    }
+    let handles: Vec<String> = (1..=sites.len()).map(|n| format!("${n}")).collect();
+    let handles = handles.join(", ");
+    let earliest = |time: &str| {
+        format!(
+            "(SELECT {time} FROM oxleaf_schedules WHERE {time} IS NOT NULL AND site IN ({handles}) \
+             ORDER BY {time} LIMIT 1)"
+        )
+    };
+    let sql = format!(
+        "SELECT {} AS next_publish, {} AS next_unpublish",
+        earliest("publish_at"),
+        earliest("unpublish_at")
+    );
     exec.uncounted()
-        .fetch_optional(NEXT_DUE, Vec::new())
+        .fetch_optional(&sql, sites)
         .await
         .map_err(Error::from)?
         .ok_or_else(|| internal("missing schedule minima"))
@@ -361,7 +389,7 @@ pub(crate) async fn of_many(
             .await
             .map_err(query_error)?;
         for row in rows {
-            let schedule = stored(row)?;
+            let schedule = stored(row);
             if keys
                 .iter()
                 .any(|(leaf, site)| *leaf == schedule.leaf && *site == schedule.site)
@@ -389,13 +417,10 @@ struct ScheduleRow {
     actor_token_name: Option<String>,
 }
 
-fn stored(row: ScheduleRow) -> Result<Schedule, Error> {
-    let kind = ActorKind::from_wire(&row.actor_kind).ok_or_else(|| {
-        internal(&format!(
-            "a stored schedule holds the actor kind {:?}",
-            row.actor_kind
-        ))
-    })?;
+/// An actor kind this version does not know reads as the system: who set a schedule must not keep
+/// it, or the other schedules, from running.
+fn stored(row: ScheduleRow) -> Schedule {
+    let kind = ActorKind::from_wire(&row.actor_kind).unwrap_or(ActorKind::System);
     let by = match kind {
         // An extension's actor keeps its namespace in the name column, as in the audit log.
         ActorKind::Extension => ActorRef {
@@ -415,7 +440,7 @@ fn stored(row: ScheduleRow) -> Result<Schedule, Error> {
             namespace: None,
         },
     };
-    Ok(Schedule {
+    Schedule {
         id: row.id,
         leaf: row.leaf_id,
         site: row.site,
@@ -423,7 +448,7 @@ fn stored(row: ScheduleRow) -> Result<Schedule, Error> {
         unpublish_at: row.unpublish_at,
         scheduled_at: row.scheduled_at,
         by,
-    })
+    }
 }
 
 /// The name column of an actor: an extension's namespace, else the name.

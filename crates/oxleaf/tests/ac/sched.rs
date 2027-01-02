@@ -5,8 +5,8 @@
 //! The tests whose names start with `ac_` are the checks of their ACs. The others test what the ACs
 //! stand on: the event and the audit details of a schedule, of a cancel and of a scheduled publish,
 //! a schedule taken again, every rule of the times at once, a scheduled publish that a slug clash
-//! cancels, a scheduled unpublish that one does not stop and a scheduled unpublish with nothing to
-//! remove; they carry no AC ID. AC-SCHED-28 to AC-SCHED-37 check the catch-up (editorial-access.md
+//! cancels, a scheduled unpublish that one does not stop, a scheduled unpublish with nothing to
+//! remove, a schedule on a site that left the registration and one of an unknown actor; they carry no AC ID. AC-SCHED-28 to AC-SCHED-37 check the catch-up (editorial-access.md
 //! 6.6): a request, a generated command or a tool call after a due time has the schedule executed
 //! first. Every test runs on both databases; the checks of the `starter` binary run it through
 //! `TestApp::bin` on the test's database, which the gate `build` builds.
@@ -1357,6 +1357,99 @@ async fn an_unpublish_never_overtakes_its_pending_publish_or_serves_expired_cont
     assert!(events_named(&app, "LeafUnpublished").is_empty());
     let schedule = &get(&app, "leaf.about", "demo-en").await["schedule"];
     assert_eq!(schedule["unpublish_at"], "2026-12-01T12:00:20Z");
+}
+
+/// The registration of the UX fixture without its panels, with the given sites in the groups `demo`
+/// and `brand-b`.
+fn sites_of(ox: &mut oxleaf::Oxleaf, demo: &[&'static str], brand: &[&'static str]) {
+    oxleaf::testing::ux::content_types(ox);
+    for (group, sites) in [("demo", demo), ("brand-b", brand)] {
+        ox.site_group(group, |builder| {
+            for site in sites {
+                builder.site(site, |builder| match *site {
+                    "demo-nl" => builder.locale("nl").prefix("/nl"),
+                    _ => builder.locale("en"),
+                });
+            }
+        });
+    }
+    oxleaf::testing::ux::roles(ox);
+    oxleaf::testing::ux::admin_languages(ox);
+}
+
+#[laravel::test]
+async fn a_schedule_on_a_site_that_left_the_registration_waits_and_holds_nothing_up() {
+    let before = TestApp::fixture(Fixture::Ux).await;
+    schedule_now(
+        &before,
+        "paula",
+        "leaf.about",
+        "demo-nl",
+        None,
+        Some("2026-12-02T09:00:00Z"),
+    )
+    .await
+    .expect("paula schedules the unpublish");
+    let store = before.store();
+    let registered = async |demo: &'static [&'static str], brand: &'static [&'static str]| {
+        let app = TestApp::builder()
+            .configure(move |ox| sites_of(ox, demo, brand))
+            .reuse(&store)
+            .build()
+            .await;
+        app.clock().set(at("2026-12-02T09:00:00Z"));
+        app
+    };
+
+    let gone = registered(&["demo-en"], &["brand-b-en"]).await;
+    assert_eq!(visit(&gone, "/about").await.status, 200);
+    assert!(gone.write_log().is_empty(), "{:?}", gone.write_log());
+
+    // In another group the site still serves the page, which must not outlive its time.
+    let moved = registered(&["demo-en"], &["brand-b-en", "demo-nl"]).await;
+    let expired = moved.request("GET", "/over-ons").site("demo-nl");
+    assert_eq!(expired.send().await.status, 503);
+
+    // It is back, and the overdue unpublish runs before a page is served.
+    let back = registered(&["demo-en", "demo-nl"], &["brand-b-en"]).await;
+    assert_eq!(visit(&back, "/about").await.status, 200);
+    let about = get(&back, "leaf.about", "demo-nl").await;
+    assert_eq!(about["live"], Value::Null, "{about:#}");
+    assert_eq!(about["schedule"], Value::Null, "{about:#}");
+}
+
+#[laravel::test]
+async fn a_schedule_of_an_actor_the_scheduler_cannot_act_as_runs_as_the_system() {
+    // A kind of a later version, and one that cannot schedule.
+    for kind in ["robot", "extension"] {
+        let app = TestApp::fixture(Fixture::Ux).await;
+        schedule_now(
+            &app,
+            "paula",
+            "leaf.services",
+            "demo-en",
+            None,
+            Some("2026-12-02T09:00:00Z"),
+        )
+        .await
+        .expect("paula schedules the unpublish");
+        app.scope(async || {
+            laravel::db::table("oxleaf_schedules")
+                .filter(laravel::db::col("unpublish_at").is_not_null())
+                .update(laravel::db::values! { actor_kind: kind })
+                .await
+        })
+        .await
+        .expect("another actor");
+
+        app.clock().set(at("2026-12-02T09:00:00Z"));
+
+        assert_eq!(visit(&app, "/about").await.status, 200, "{kind}");
+        assert_eq!(visit(&app, "/services").await.status, 404, "{kind}");
+        let entry = newest_entry_of(&app, "leaf.services").await;
+        assert_eq!(entry["code"], "unpublished", "{entry:#}");
+        assert_eq!(entry["actor"]["kind"], "system", "{entry:#}");
+    }
 }
 
 #[laravel::test]
