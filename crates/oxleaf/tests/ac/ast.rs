@@ -2933,6 +2933,65 @@ async fn an_adhoc_size_whose_asset_went_to_the_trash_during_the_render_answers_4
 }
 
 #[laravel::test]
+async fn a_size_made_for_an_asset_purged_meanwhile_is_deleted() {
+    use oxleaf::asset::testing::DiskOp;
+    // The disk deletes the object at once, or fails and leaves it to the sweep.
+    for failing in [false, true] {
+        let app = TestApp::builder()
+            .fixture(Fixture::Ux)
+            .fake_asset_disk()
+            .build()
+            .await;
+        let office = app.id("asset.office").to_string();
+        let asset = crate::assets_support::resolved(&app, &office, "demo-en").await;
+        let url = crate::assets_support::adhoc(&app, &asset, oxleaf::asset::AdHoc::width(320))
+            .await
+            .expect("a URL");
+        // The endpoint has rendered the size and waits at its put.
+        let hold = app.asset_faults().hold_puts();
+        let request = {
+            let (app, url) = (app.clone(), url.clone());
+            tokio::spawn(async move { crate::assets_support::get_on(&app, "demo-en", &url).await })
+        };
+        let prefix = format!("assets/{office}/");
+        let put = || {
+            app.asset_faults()
+                .operations()
+                .into_iter()
+                .find(|(op, key)| *op == DiskOp::Put && key.starts_with(&prefix))
+                .map(|(_, key)| key)
+        };
+        for _ in 0..600 {
+            if put().is_some() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        let key = put().expect("the endpoint never reached its put");
+        crate::bin::asset_delete(&app.as_user("ada"), &office)
+            .await
+            .expect("the delete succeeds");
+        app.as_user("ada")
+            .dispatch_json("trash_empty", json!({}))
+            .await
+            .expect("ada empties the trash");
+        if failing {
+            app.asset_faults().fail_next_on(DiskOp::Delete, &key);
+        }
+        hold.release();
+
+        let response = request.await.expect("the request finishes");
+
+        assert_eq!(response.status, 404, "{}", response.text());
+        let left = crate::assets_support::size_of(&app, &key).await;
+        assert_eq!(left.is_some(), failing, "{key}");
+        app.run_scheduler().await;
+        assert_eq!(crate::assets_support::size_of(&app, &key).await, None);
+        assert_eq!(app.database().count("oxleaf_asset_garbage").await, 0);
+    }
+}
+
+#[laravel::test]
 async fn a_size_made_for_an_asset_trashed_meanwhile_is_hidden_although_a_disk_call_stalls() {
     use oxleaf::asset::testing::DiskOp;
     let app = TestApp::builder()

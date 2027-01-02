@@ -14,7 +14,8 @@ use laravel::time::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::derivatives::{self, derivative_key};
+use super::derivatives::{self, Placed, RowState, derivative_key};
+use super::plan::Planned;
 use super::rows::{self, ASSETS, AssetRow, RowChange, actor_columns, query_error};
 use super::sweep::GARBAGE;
 use super::update::{asset_audit, focal_point_of, library_asset, output};
@@ -590,6 +591,34 @@ pub(crate) async fn settle_or_leave(storage: &dyn Storage, asset: AssetId) {
             target: "oxleaf",
             "oxleaf: the objects of the asset {asset} are left to the sweep: {error}"
         );
+    }
+}
+
+/// What is left to do on the disk after [`derivatives::write_stored`] has committed: the new
+/// objects of an asset in the trash join the others under the trash prefix, and those of a purged
+/// asset are deleted. A failure is logged, and the sweep finishes the work.
+pub(crate) async fn settle_stored(
+    storage: &dyn Storage,
+    asset: AssetId,
+    placed: Placed,
+    stored: &[(Planned, RowState)],
+) {
+    match placed {
+        Placed::Library => {}
+        Placed::Trash => settle_or_leave(storage, asset).await,
+        Placed::Gone => {
+            let keys: Vec<String> = stored
+                .iter()
+                .filter(|(_, state)| matches!(state, RowState::Ready(_)))
+                .map(|(planned, _)| derivative_key(asset, &planned.storage_key))
+                .collect();
+            if let Err(error) = delete_garbage(&keys).await {
+                tracing::warn!(
+                    target: "oxleaf",
+                    "oxleaf: the objects of the purged asset {asset} are left to the sweep: {error}"
+                );
+            }
+        }
     }
 }
 

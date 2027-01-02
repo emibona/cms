@@ -131,7 +131,8 @@ pub(crate) enum Placed {
     /// In the trash: the `ready` rows were written with `objects_in_trash` false, so the objects
     /// still have to move under its trash prefix ([`super::trash::settle_on`]).
     Trash,
-    /// Purged: no row was written.
+    /// Purged: no row was written, and the garbage table holds the key of every stored object
+    /// ([`super::trash::settle_stored`] deletes them).
     Gone,
 }
 
@@ -155,10 +156,11 @@ pub(crate) enum RowWrite {
 /// write leaves the garbage table, so the sweep never deletes an object a row needs: a new focal
 /// point hands every ad-hoc key to the sweep, and an ad-hoc size whose crop does not follow the
 /// focal point is generated again at the same key. A key whose row a re-planning removed meanwhile
-/// stays in the garbage table, and the sweep deletes the object just stored there. When the asset
+/// goes to the garbage table, and the sweep deletes the object just stored there; so does every key
+/// of an asset that was purged meanwhile, which has no row any more that names them. When the asset
 /// is in the trash and a row became `ready`, `objects_in_trash` becomes false in the same write:
-/// the caller then moves the objects under the trash prefix with [`super::trash::settle_on`] once
-/// this transaction has committed, and the sweep finishes a move that did not.
+/// the caller then hands the result to [`super::trash::settle_stored`] once this transaction has
+/// committed, and the sweep finishes what that did not.
 ///
 /// # Errors
 ///
@@ -171,7 +173,7 @@ pub(crate) async fn write_stored(
     at: Timestamp,
 ) -> Result<Placed, Error> {
     let placed = match trash_state_for_update(exec, asset).await? {
-        None => return Ok(Placed::Gone),
+        None => Placed::Gone,
         Some(TrashState {
             trashed_at: None, ..
         }) => Placed::Library,
@@ -180,14 +182,29 @@ pub(crate) async fn write_stored(
     let mut held = Vec::new();
     for (planned, state) in stored {
         let written = match write {
+            _ if placed == Placed::Gone => false,
             RowWrite::Update => set_state(exec, asset, &planned.spec_hash, state, at).await?,
             RowWrite::Upsert => {
                 upsert_row(exec, asset, planned, state, at).await?;
                 true
             }
         };
-        if written && matches!(state, RowState::Ready(_)) {
-            held.push(derivative_key(asset, &planned.storage_key));
+        if !matches!(state, RowState::Ready(_)) {
+            continue;
+        }
+        let key = derivative_key(asset, &planned.storage_key);
+        if written {
+            held.push(key);
+        } else {
+            exec.table(GARBAGE)
+                .map_err(Error::from)?
+                .insert_or_ignore(values! {
+                    id: uuid::Uuid::new_v4(),
+                    storage_key: key,
+                    created_at: crate::clock::truncate_to_millis(at),
+                })
+                .await
+                .map_err(query_error)?;
         }
     }
     if held.is_empty() {

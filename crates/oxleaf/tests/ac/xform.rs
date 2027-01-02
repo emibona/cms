@@ -797,6 +797,9 @@ async fn a_job_that_finishes_after_a_new_focal_point_leaves_no_object_behind() {
         for key in &rendered {
             assert!(waiting.contains(key), "{key} waits for the sweep");
         }
+        // A sweep takes the keys out of the table before the job has stored its objects.
+        app.run_scheduler().await;
+        assert!(garbage(&app).await.is_empty(), "{:?}", garbage(&app).await);
         hold.release();
     });
     job.assert_succeeded();

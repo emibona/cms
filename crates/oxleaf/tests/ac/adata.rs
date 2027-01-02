@@ -1352,6 +1352,31 @@ async fn ac_adata_55_the_create_screen_decides_by_placement_and_names_the_panel_
 }
 
 #[laravel::test]
+async fn the_create_screen_tells_nothing_of_a_parent_to_who_may_not_edit_on_the_site() {
+    let app = TestApp::fixture(Fixture::Ux).await;
+    let unknown = oxleaf::id::LeafId::new();
+    let news = id(&app, "leaf.news");
+
+    // The parent exists and takes the type, exists and refuses it, and does not exist.
+    for query in [
+        format!("type=article&parent={news}"),
+        format!("type=menu&parent={news}"),
+        format!("type=article&parent={unknown}"),
+        "type=no-such-type".to_owned(),
+    ] {
+        let path = format!("/admin/sites/demo-nl/leaves/new?{query}");
+        // `tess` only translates on the site, and `bob` has no assignment there.
+        for user in ["tess", "bob"] {
+            let answer = get(&app, Some(user), &path).await;
+
+            assert_eq!(answer.status, 403, "{user} {query}: {}", answer.text());
+            let error = &page(&answer)["error"];
+            assert_eq!(error["kind"], "permission_denied", "{user} {query}");
+        }
+    }
+}
+
+#[laravel::test]
 async fn ac_adata_47_a_list_panel_names_where_it_adds_and_its_filter_options() {
     let app = TestApp::fixture(Fixture::Ux).await;
 

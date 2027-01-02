@@ -422,6 +422,17 @@ async fn leaf_create(cx: &LoadCx, request: &Request<'_>) -> Result<Loaded, Error
     if cx.runtime.sites.site(site).is_none() {
         return Err(not_found("site", site));
     }
+    // Before anything about the parent is answered: its place tells that the leaf exists, and which
+    // content types fit under it.
+    let edits = cx
+        .summary()
+        .await
+        .sites
+        .iter()
+        .any(|held| held.site == site && held.leaf_actions.contains(&LeafAction::Edit));
+    if !edits {
+        return Err(crate::auth::denied_leaf(LeafAction::Edit, site));
+    }
     let content_type = request.query("type").unwrap_or_default();
     let not_here = || {
         Error::not_allowed_here(
