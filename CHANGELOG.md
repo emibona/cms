@@ -29,6 +29,7 @@ version. The notes of the alpha versions are on
 
 ### Fixed
 
+- A page is taken offline at its scheduled time, also when another page has taken the new address that was waiting for it. Before, the page stayed scheduled and every site answered 503.
 - When deleting several assets, "Try again" keeps keyboard focus and files known to be in use stay visible during the check.
 
 ## 0.1.0-beta.4
