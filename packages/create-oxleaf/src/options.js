@@ -33,6 +33,12 @@ export const options = {
   help: { type: "boolean", short: "h" },
 };
 
+// The rule of `oxleaf:user`, which runs only at the end of the setup: at most 254 characters, in the
+// pattern of the HTML standard for `input type="email"`.
+const part = "[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
+const address = new RegExp(`^[a-zA-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@${part}(?:\\.${part})*$`);
+const validEmail = (email) => email.length <= 254 && address.test(email);
+
 export async function settings(flags, args, input) {
   async function ask(value, label, fallback, allowed) {
     if (value === undefined && input) {
@@ -60,7 +66,15 @@ export async function settings(flags, args, input) {
   const frontend = await ask(flags.frontend, "Frontend", "vue", ["vue", "react"]);
   const db = await ask(flags.db, "Database", "sqlite", ["sqlite", "postgres"]);
   const languages = await ask(flags.languages, "Languages", "en,nl", ["en,nl", "en", "nl"]);
-  const email = await ask(flags.email, "Administrator email", "admin@example.test");
+  const askEmail = async (value) =>
+    (await ask(value, "Administrator email", "admin@example.test")).trim();
+  let email = await askEmail(flags.email);
+  while (!validEmail(email)) {
+    const problem = "Enter a valid email address for the administrator.";
+    if (flags.email !== undefined) throw new Error(problem);
+    input.warn(problem);
+    email = await askEmail();
+  }
   const name = await ask(flags.name, "Administrator name", "Admin");
   const passwordStdin = flags["password-stdin"] ?? false;
   const invite =

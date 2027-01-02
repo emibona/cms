@@ -141,5 +141,8 @@ export function prompts(stdin = process.stdin, stderr = process.stderr, env = pr
   function progress(step) {
     write("  " + leaf(plain ? ">" : "›") + " " + step + "\n");
   }
-  return { question, select, progress };
+  function warn(problem) {
+    write("  " + paint("33", plain ? "!" : "▲") + " " + problem + "\n");
+  }
+  return { question, select, progress, warn };
 }
