@@ -291,7 +291,10 @@ mod tests {
         }];
         app.scope(async || {
             let languages = laravel::resolve::<Languages>().await.expect("registered");
-            resolve(&languages.offered, &uses)
+            lang::set_locale("fr");
+            let warnings = resolve(&languages.offered, &uses);
+            assert_eq!(lang::locale(), "fr", "the caller's locale stays");
+            warnings
         })
         .await
     }
