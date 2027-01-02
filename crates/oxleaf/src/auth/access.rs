@@ -1589,7 +1589,7 @@ fn permission_denied(
     )
 }
 
-fn denied_leaf(action: LeafAction, site: &str) -> Error {
+pub(crate) fn denied_leaf(action: LeafAction, site: &str) -> Error {
     permission_denied(
         format!("The principal may not {action} the leaf on the site {site}."),
         action.as_str(),
