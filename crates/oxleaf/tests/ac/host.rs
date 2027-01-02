@@ -252,6 +252,36 @@ async fn ac_host_12_outside_production_the_answer_lists_the_known_hosts() {
 }
 
 #[laravel::test]
+async fn ac_host_23_outside_production_a_loopback_address_goes_to_localhost() {
+    let hosts = || {
+        Hosts::new()
+            .except("APP_URL", "http://localhost:8000")
+            .except("OXLEAF_ADMIN_URL", "http://localhost:8000")
+    };
+    let local = hosts().except("APP_ENV", "local").boot().await;
+
+    for host in ["127.0.0.1:8000", "[::1]:8000"] {
+        let response = local.request("GET", "/probe?x=/nl").host(host).send().await;
+
+        assert_eq!(response.status, 302, "{host}: {}", response.text());
+        assert_eq!(
+            response.header("location"),
+            Some("http://localhost:8000/probe?x=/nl")
+        );
+        assert_eq!(response.header("cache-control"), Some("no-store"));
+        assert_eq!(response.header("set-cookie"), None);
+    }
+
+    let post = local.request("POST", "/probe").host("127.0.0.1:8000");
+    assert_eq!(post.send().await.status, 400);
+    for host in ["127.0.0.1:8001", "127.0.0.1", "10.0.0.5:8000"] {
+        assert_eq!(probe_on(&local, host).await.status, 400, "{host}");
+    }
+    let production = hosts().boot().await;
+    assert_eq!(probe_on(&production, "127.0.0.1:8000").await.status, 400);
+}
+
+#[laravel::test]
 async fn ac_host_13_a_subdomain_of_a_known_host_is_unknown() {
     let app = Hosts::new().boot().await;
 

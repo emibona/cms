@@ -29,6 +29,7 @@ version. The notes of the alpha versions are on
 
 ### Fixed
 
+- The address that `cargo run` prints opens the site: in development, `http://127.0.0.1:8000` goes to `http://localhost:8000`.
 - The log no longer holds the secret address of a file in the trash when the asset disk fails.
 - An image size that was being made while its asset was deleted for good is deleted too. Before, it stayed on the public disk.
 - The screen for a new page no longer tells a user without edit rights on a site whether the parent page exists there.
